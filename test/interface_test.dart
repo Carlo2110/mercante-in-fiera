@@ -39,10 +39,12 @@ void main() {
     await tap(find.text('Premi per iniziare'));
     expect(find.text('Le tue serate'), findsOneWidget);
     await tap(find.text('Nuova partita'));
+    await tap(find.text('Aggiungi giocatori'));
     for (final name in ['Carlo', 'Marco', 'Andrea', 'Luca', 'Paolo']) {
       await text(name);
       await tap(find.byTooltip('Aggiungi giocatore'));
     }
+    await tap(find.text('Fine'));
     await tap(find.text('Inizia partita'));
     await tap(find.byTooltip('Asta di Carlo'));
     await text('1,25');

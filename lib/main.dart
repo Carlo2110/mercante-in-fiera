@@ -121,16 +121,11 @@ class _TableState extends State<TableScreen> {
   Book get book => widget.initial;
   Evening get evening => book.active;
   Game get game => evening.current;
-  final name = TextEditingController();
-  final focus = FocusNode();
   final scroll = ScrollController();
   Future<void> queue = Future.value();
   bool savingError = false;
-  String? nameError;
   @override
   void dispose() {
-    name.dispose();
-    focus.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -165,53 +160,16 @@ class _TableState extends State<TableScreen> {
     change(() {
       update();
       selection = 0;
-      name.clear();
-      nameError = null;
     });
     if (scroll.hasClients) scroll.jumpTo(0);
   }
 
   Future<void> saveAndExit() async {
-    var draft = evening.label;
-    final label = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text('Salva la serata', style: title(23)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Potrai riprenderla dalla home, con tutti i movimenti.',
-                ),
-                gap,
-                TextFormField(
-                  initialValue: draft,
-                  maxLength: 40,
-                  onChanged: (s) => draft = s.trim(),
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: 'Nome facoltativo',
-                    hintText: evening.date,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Annulla'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, draft),
-              child: const Text('Salva ed esci'),
-            ),
-          ],
-        );
-      },
+    final label = await eveningNameSheet(
+      context,
+      evening.label,
+      evening.date,
+      exit: true,
     );
     if (!mounted || label == null) return;
     switchGame(() {
@@ -221,32 +179,16 @@ class _TableState extends State<TableScreen> {
     });
   }
 
-  String? validateName(String n, [int? index]) {
-    if (n.isEmpty) return 'Scrivi un nome.';
-    if (game.names.indexed.any(
-      (e) => e.$1 != index && e.$2.toLowerCase() == n.toLowerCase(),
-    )) {
-      return 'Nome già presente.';
-    }
-    return null;
-  }
-
-  void add() {
-    final n = name.text.trim();
-    nameError = validateName(n);
-    if (nameError != null) {
-      setState(() {});
-      return;
-    }
-    change(() {
-      game.names.add(n);
-      name.clear();
-    });
-    focus.unfocus();
-  }
+  Future<void> addPlayers() => editorSheet<void>(
+    context,
+    PlayerSheet(
+      names: game.names,
+      add: (value) => change(() => game.names.add(value)),
+    ),
+  );
 
   Future<void> editFee() async {
-    final value = await sheet<int>(
+    final value = await editorSheet<int>(
       context,
       AmountSheet('Quota di ingresso', initial: game.fee, allowZero: true),
     );
@@ -257,7 +199,7 @@ class _TableState extends State<TableScreen> {
     final old = index == null ? null : game.moves[index];
     Move? item;
     if (bidder == null) {
-      item = await sheet<Move>(
+      item = await editorSheet<Move>(
         context,
         AmountSheet(
           'Compravendita',
@@ -268,7 +210,7 @@ class _TableState extends State<TableScreen> {
         ),
       );
     } else {
-      final v = await sheet<int>(
+      final v = await editorSheet<int>(
         context,
         AmountSheet('Asta di ${game.names[bidder]}', initial: old?.amount ?? 0),
       );
@@ -356,6 +298,7 @@ class _TableState extends State<TableScreen> {
                       ),
               ),
               SafeArea(
+                maintainBottomViewPadding: true,
                 top: false,
                 child: TextButton(
                   onPressed: () => Navigator.pop(ctx),
@@ -420,35 +363,11 @@ class _TableState extends State<TableScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: name,
-                focusNode: focus,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 26,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => add(),
-                onChanged: (_) {
-                  if (nameError != null) setState(() => nameError = null);
-                },
-                decoration: InputDecoration(
-                  labelText: 'Nome giocatore',
-                  counterText: '',
-                  errorText: nameError,
-                ),
-              ),
-            ),
-            space,
-            IconButton.filled(
-              iconSize: 28,
-              padding: const EdgeInsets.all(11),
-              tooltip: 'Aggiungi giocatore',
-              onPressed: add,
-              icon: const Icon(Icons.add),
-            ),
-          ],
+        ActionButton(
+          'Aggiungi giocatori',
+          Icons.person_add_alt_1,
+          addPlayers,
+          outline: true,
         ),
         gap,
         if (game.names.isEmpty) ...[
@@ -565,7 +484,7 @@ class _TableState extends State<TableScreen> {
   Future<void> editPrize(int i) async {
     final pct = game.percentage;
     final list = pct ? game.weights : game.manual;
-    final v = await sheet<int>(
+    final v = await editorSheet<int>(
       context,
       AmountSheet(
         '${i + 1}° premio',
@@ -735,6 +654,7 @@ class _TableState extends State<TableScreen> {
   Widget bottom() {
     final phase = game.phase;
     return SafeArea(
+      maintainBottomViewPadding: true,
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
@@ -811,7 +731,6 @@ class _TableState extends State<TableScreen> {
       );
     }
     final phase = game.phase;
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final setupLocked = game.moves.isNotEmpty;
     void back() {
       if (phase == 1 && setupLocked) {
@@ -866,6 +785,7 @@ class _TableState extends State<TableScreen> {
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: green,
         body: CustomPaint(
           painter: const Grain(),
@@ -874,34 +794,31 @@ class _TableState extends State<TableScreen> {
               constraints: const BoxConstraints(maxWidth: 620),
               child: Column(
                 children: [
-                  if (!typing)
-                    BannerTop(
-                      phase == 3 && evening.number > 1
-                          ? (selection == 0
-                                ? 'Montepremi serata'
-                                : 'Montepremi · Partita $selection')
-                          : evening.number > 1
-                          ? 'Montepremi · Partita ${evening.number}'
-                          : phase == 0
-                          ? 'Montepremi iniziale'
-                          : 'Montepremi',
-                      euro(
-                        phase != 3
-                            ? game.pot
-                            : selection == 0
-                            ? evening.finished.map((g) => g.pot).total
-                            : evening.finished[selection - 1].pot,
-                      ),
-                      breakdown: phase == 1
-                          ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(game.auctionTotal)}'
-                          : null,
-                      home: home,
-                      back: phase == 0 ? null : back,
-                      history: phase == 1 || phase == 2 ? history : null,
-                      menu: phase == 1 && setupLocked,
-                    )
-                  else
-                    SizedBox(height: MediaQuery.paddingOf(context).top),
+                  BannerTop(
+                    phase == 3 && evening.number > 1
+                        ? (selection == 0
+                              ? 'Montepremi serata'
+                              : 'Montepremi · Partita $selection')
+                        : evening.number > 1
+                        ? 'Montepremi · Partita ${evening.number}'
+                        : phase == 0
+                        ? 'Montepremi iniziale'
+                        : 'Montepremi',
+                    euro(
+                      phase != 3
+                          ? game.pot
+                          : selection == 0
+                          ? evening.finished.map((g) => g.pot).total
+                          : evening.finished[selection - 1].pot,
+                    ),
+                    breakdown: phase == 1
+                        ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(game.auctionTotal)}'
+                        : null,
+                    home: home,
+                    back: phase == 0 ? null : back,
+                    history: phase == 1 || phase == 2 ? history : null,
+                    menu: phase == 1 && setupLocked,
+                  ),
                   Expanded(
                     child: Material(
                       color: paper,
@@ -922,13 +839,7 @@ class _TableState extends State<TableScreen> {
                               },
                             ),
                           ),
-                          if (!typing ||
-                              (phase == 0 &&
-                                  MediaQuery.sizeOf(context).height -
-                                          MediaQuery.viewInsetsOf(context)
-                                              .bottom >
-                                      300))
-                            bottom(),
+                          bottom(),
                         ],
                       ),
                     ),

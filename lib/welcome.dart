@@ -219,32 +219,7 @@ class _LobbyState extends State<Lobby> {
   }
 
   Future<void> rename(Evening e) async {
-    var draft = e.label;
-    final label = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Nome della serata', style: title(22)),
-        content: TextFormField(
-          initialValue: draft,
-          maxLength: 40,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(hintText: e.date),
-          onChanged: (s) => draft = s.trim(),
-          onFieldSubmitted: (s) => Navigator.pop(ctx, s.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, draft),
-            child: const Text('Salva'),
-          ),
-        ],
-      ),
-    );
+    final label = await eveningNameSheet(context, e.label, e.date);
     if (label != null && mounted) widget.update(() => e.label = label);
   }
 
@@ -525,6 +500,7 @@ class _LobbyState extends State<Lobby> {
     final closed = all.where((e) => e.archived).length;
     final small = MediaQuery.sizeOf(context).height < 550;
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: green,
       body: CustomPaint(
         painter: const Grain(),
@@ -574,6 +550,7 @@ class _LobbyState extends State<Lobby> {
                       top: Radius.circular(27),
                     ),
                     child: SafeArea(
+                      maintainBottomViewPadding: true,
                       top: false,
                       child: Column(
                         children: [

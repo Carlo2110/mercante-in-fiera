@@ -1,5 +1,10 @@
 # Cronologia
 
+## 0.5.0 in prova
+
+- Inserimento consecutivo dei giocatori con Invio o +. Il pulsante finale salva anche l’ultimo nome ancora nel campo.
+- Montepremi, pannello del tavolo e home stabili con la tastiera aperta. Campi e conferma nella finestra sopra la tastiera per quota, aste, scambi, premi, salvataggio e rinomina.
+
 ## 0.4.0
 
 - Prima release pubblica Android firmata. Build universale con GitHub Actions e firma locale.

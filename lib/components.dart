@@ -128,9 +128,7 @@ class BannerTop extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    final compact =
-        MediaQuery.sizeOf(context).height < 700 ||
-        MediaQuery.viewInsetsOf(context).bottom > 0;
+    final compact = MediaQuery.sizeOf(context).height < 700;
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -272,6 +270,9 @@ Future<bool> confirm(
     false;
 
 Future<T?> sheet<T>(BuildContext context, Widget body) =>
+    editorSheet<T>(context, SingleChildScrollView(child: body));
+
+Future<T?> editorSheet<T>(BuildContext context, Widget body) =>
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
@@ -281,8 +282,8 @@ Future<T?> sheet<T>(BuildContext context, Widget body) =>
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: body,
           ),
         ),
@@ -373,9 +374,8 @@ class _AmountSheetState extends State<AmountSheet> {
   @override
   Widget build(BuildContext context) {
     final pct = widget.percent;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return _Editor(
+      action: ActionButton('Conferma', Icons.check, submit),
       children: [
         Text(widget.heading, style: title(26)),
         gap,
@@ -397,6 +397,7 @@ class _AmountSheetState extends State<AmountSheet> {
           ],
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => setState(() => invalid = false),
+          onEditingComplete: () {},
           onSubmitted: (_) => submit(),
           decoration: InputDecoration(
             hintText: '0,00',
@@ -462,8 +463,199 @@ class _AmountSheetState extends State<AmountSheet> {
               'Usa il resto · ${fmt(widget.remaining!)} ${pct ? '%' : '€'}',
             ),
           ),
+      ],
+    );
+  }
+}
+
+// Only the editor follows the keyboard. Keep its action within thumb reach.
+class _Editor extends StatelessWidget {
+  final List<Widget> children;
+  final Widget action;
+  const _Editor({required this.children, required this.action});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final fields = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [...children, gap],
+      );
+      if (box.maxHeight < 150) {
+        return SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [fields, action],
+          ),
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: SingleChildScrollView(child: fields)),
+          action,
+        ],
+      );
+    },
+  );
+}
+
+Future<String?> eveningNameSheet(
+  BuildContext context,
+  String label,
+  String date, {
+  bool exit = false,
+}) {
+  var draft = label;
+  return editorSheet<String>(
+    context,
+    Builder(
+      builder: (ctx) {
+        void save() => Navigator.pop(ctx, draft.trim());
+        return _Editor(
+          action: Row(
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Annulla'),
+              ),
+              space,
+              Expanded(
+                child: FilledButton(
+                  onPressed: save,
+                  child: Text(exit ? 'Salva ed esci' : 'Salva'),
+                ),
+              ),
+            ],
+          ),
+          children: [
+            Text(
+              exit ? 'Salva la serata' : 'Nome della serata',
+              style: title(24),
+            ),
+            if (exit) ...[
+              gap,
+              const Text(
+                'Potrai riprenderla dalla home, con tutti i movimenti.',
+              ),
+            ],
+            gap,
+            TextFormField(
+              initialValue: label,
+              autofocus: true,
+              maxLength: 40,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Nome facoltativo',
+                hintText: date,
+              ),
+              onChanged: (value) => draft = value,
+              onFieldSubmitted: (_) => save(),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class PlayerSheet extends StatefulWidget {
+  final List<String> names;
+  final ValueChanged<String> add;
+  const PlayerSheet({required this.names, required this.add, super.key});
+  @override
+  State<PlayerSheet> createState() => _PlayerSheetState();
+}
+
+class _PlayerSheetState extends State<PlayerSheet> {
+  final field = TextEditingController();
+  final focus = FocusNode();
+  String? error;
+
+  @override
+  void dispose() {
+    field.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  void submit({bool finish = false}) {
+    final value = field.text.trim();
+    if (finish && value.isEmpty) return Navigator.pop(context);
+    final duplicate = widget.names.any(
+      (n) => n.toLowerCase() == value.toLowerCase(),
+    );
+    if (value.isEmpty || duplicate) {
+      setState(
+        () => error = duplicate ? 'Nome già presente.' : 'Scrivi un nome.',
+      );
+      focus.requestFocus();
+      return;
+    }
+    widget.add(value);
+    if (finish) return Navigator.pop(context);
+    field.clear();
+    setState(() => error = null);
+    focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names = widget.names;
+    return _Editor(
+      action: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: field,
+        builder: (_, value, _) => ActionButton(
+          value.text.trim().isEmpty ? 'Fine' : 'Aggiungi e chiudi',
+          Icons.check,
+          () => submit(finish: true),
+        ),
+      ),
+      children: [
+        Text('Aggiungi giocatori', style: title(25)),
         gap,
-        ActionButton('Conferma', Icons.check, submit),
+        Text(
+          names.isEmpty
+              ? 'Premi Invio o + dopo ogni nome.'
+              : '${names.length} al tavolo · Ultimo nome: ${names.last}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: muted),
+        ),
+        gap,
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: field,
+                focusNode: focus,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 26,
+                textInputAction: TextInputAction.next,
+                // Keep the same input connection instead of advancing focus.
+                onEditingComplete: () {},
+                onSubmitted: (_) => submit(),
+                onChanged: (_) {
+                  if (error != null) setState(() => error = null);
+                },
+                decoration: InputDecoration(
+                  labelText: 'Nome giocatore',
+                  counterText: '',
+                  errorText: error,
+                ),
+              ),
+            ),
+            space,
+            IconButton.filled(
+              iconSize: 28,
+              padding: const EdgeInsets.all(11),
+              tooltip: 'Aggiungi giocatore',
+              icon: const Icon(Icons.add),
+              onPressed: () => submit(),
+            ),
+          ],
+        ),
       ],
     );
   }

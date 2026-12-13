@@ -1,0 +1,19 @@
+# Riprendere il progetto
+
+Il mercante usa un solo telefono Android per registrare i conti di un gioco con carte fisiche. Nessun conto online o pagamento reale. Priorità ad Android, interazioni rapide e funzionamento offline.
+
+## Decisioni di gioco
+
+- La quota iniziale è comune e modificabile. Il numero di carte distribuite non entra nei conti.
+- Solo quote e aste alimentano il montepremi. Una compravendita fra giocatori sposta saldo dal compratore al venditore, anche durante i premi.
+- Prima dei premi il saldo è vendite meno quota, aste e acquisti. Mostrare separatamente numero di aste vinte, spesa per aste, acquisti e vendite. Un saldo positivo è possibile anche prima dei premi.
+- Utilizzare passi di 0,10 € e visualizzare sempre due decimali. Numero di premi libero, importi manuali o percentuali con arrotondamento che conserva il totale.
+- Una serata può includere più partite. Ripartono i conteggi della singola partita, si cumulano i saldi per minimizzare i pagamenti finali. Vedi README per l’algoritmo.
+
+## Dove intervenire
+
+In lib, game.dart e sessions.dart gestiscono calcoli e serate. main.dart inizializza anche SharedPreferencesAsync. welcome.dart, components.dart e results.dart contengono le schermate e i componenti. I salvataggi restano sul dispositivo.
+
+## Punto di ripresa
+
+La prima release pubblica firmata è v0.4.0. Il download è nel README. Sul nuovo PC seguire docs/nuovo-pc.md e verificare l’ambiente. La disponibilità del backup della firma va confermata separatamente prima della prossima pubblicazione. Nessuna nuova funzionalità concordata.

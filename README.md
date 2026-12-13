@@ -2,11 +2,26 @@
 
 App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo telefono. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 
+| Copertina | Home | Gestione |
+| --- | --- | --- |
+| ![Premi per iniziare](docs/copertina.png) | ![Le tue serate](docs/home.png) | ![Menu della serata](docs/gestione.png) |
+
 | Partita | Aste | Premi | Bilancio |
 | --- | --- | --- | --- |
 | ![Nuova partita](docs/partita.png) | ![Aste](docs/aste.png) | ![Premi](docs/premi.png) | ![Bilancio](docs/pagamenti.png) |
 
 Anteprime generate dai widget Flutter con dati di esempio. I caratteri possono variare sul dispositivo.
+
+## Le tue serate
+
+Tocca **Premi per iniziare** per aprire la home. **Nuova partita** crea una serata separata e apre l’inserimento dei giocatori. **Continua** riprende una partita esattamente dalla schermata in cui l’avevi lasciata. L’icona della casa ti riporta alla home senza perdere le operazioni confermate.
+
+Apri il menu **⋮** di una serata per rinominarla o consultare i risultati delle partite concluse.
+
+- **Chiudi e archivia** sposta la serata da **In corso** ad **Archiviate**. Puoi riaprirla in qualsiasi momento.
+- **Elimina partita** richiede conferma e rimuove i movimenti e i risultati di quella partita.
+- Se hai giocato più partite nella stessa serata, scegli **Elimina una sola partita** e controlla il numero, il montepremi e i partecipanti prima di confermare. I saldi vengono ricalcolati e le partite rimaste vengono rinumerate.
+- **Elimina tutta la serata** cancella tutte le partite del gruppo. La cancellazione è definitiva e non annulla eventuali pagamenti già effettuati tra i giocatori.
 
 ## Al tavolo
 
@@ -18,7 +33,7 @@ Anteprime generate dai widget Flutter con dati di esempio. I caratteri possono v
 
 ## Una serata, più partite
 
-L’app salva automaticamente sul dispositivo la serata dopo ogni operazione confermata. La cartella in alto apre **Serate salvate**. Con **Salva ed esci** puoi dare un nome alla serata e riprenderla più avanti, anche se mancano dei premi da assegnare. Se apri una serata diversa l’app conserva quella in corso. L’aggiornamento dalla 0.1.0 recupera la partita locale precedente. I dati restano sul telefono e si perdono disinstallando l’app.
+L’app salva automaticamente sul dispositivo la serata dopo ogni operazione confermata. Con **Salva ed esci** puoi dare un nome alla serata e riprenderla più avanti, anche se mancano dei premi da assegnare. Se apri una serata diversa l’app conserva quella in corso. La versione 0.3.0 legge i salvataggi delle versioni 0.1.0 e 0.2.0. I dati restano sul telefono e si perdono disinstallando l’app.
 
 Dopo il bilancio premi **Continua con la partita 2** per portare avanti i saldi. I nomi, la quota e le preferenze dei premi sono già impostati e puoi modificarli. Ogni partita ha un nuovo montepremi. Mantieni lo stesso nome per ciascun giocatore, anche se salta una partita o cambia posto. L’app ignora le differenze tra maiuscole e minuscole. Due omonimi devono avere nomi distinti.
 

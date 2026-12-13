@@ -31,11 +31,20 @@ Apri il menu **⋮** di una serata per rinominarla o consultare i risultati dell
 
 ## Al tavolo
 
-1. Inserisci i nomi e la quota comune. Il valore iniziale è 2,00 €.
+1. Scegli **Aggiungi giocatori**. Premi Invio o **+** dopo ogni nome, poi **Fine**. Imposta la quota comune. Il valore iniziale è 2,00 €.
 2. Durante le aste tocca il nome o il pulsante **+**. La colonna **Saldo** mostra le vendite meno la quota, le aste e gli acquisti. Sotto il nome compaiono il numero di aste vinte e la relativa spesa. Le compravendite sono indicate separatamente.
 3. Per uno scambio tra giocatori, scegli **Compravendita**, specifica chi compra, chi vende e il prezzo. Lo scambio modifica i saldi personali e lascia invariato il montepremi. Dall’icona dell’orologio puoi correggere o eliminare i movimenti.
 4. In **Gestisci premi** scegli quanti premi assegnare con i pulsanti − e +. Tocca ciascun valore per modificarlo e assegna i vincitori. Una persona può vincere più volte. Puoi registrare scambi anche in questa fase.
 5. Quando la somma coincide con il montepremi, **Calcola pagamenti** mostra le istruzioni e il bilancio individuale.
+
+## Cambiare giocatori durante le aste
+
+Apri il menu **☰** in alto a sinistra. Con **Aggiungi giocatore** la quota entra subito nel montepremi. Con **Rimuovi giocatore** puoi controllare gli importi prima di confermare. Devono restare almeno due giocatori attivi.
+
+- **Restituisci tutto** toglie quota e aste dal montepremi e annulla gli scambi del giocatore per entrambe le parti.
+- **Lascia nel montepremi** conserva quota, aste e scambi. Il giocatore esce dal tavolo e resta nei conti finali.
+
+Le partite precedenti restano invariate. Riassegna gli eventuali premi del giocatore uscito e ricontrolla i premi manuali se il montepremi cambia.
 
 ## Come leggere la schermata Aste
 

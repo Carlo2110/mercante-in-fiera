@@ -1,12 +1,12 @@
 # Cronologia
 
-## 0.6.0 in prova
+## 0.6.0 · 13 dicembre 2026
 
 - Trama del tavolo disegnata una volta e riutilizzata durante lo scorrimento, la digitazione e gli aggiornamenti degli importi.
 - Aggiunta e rimozione dei giocatori dal menu Aste, con quota automatica e anteprima del montepremi.
 - Due opzioni di uscita con conferma. Si possono annullare tutti i movimenti del giocatore nella partita corrente oppure conservarli nel bilancio della serata.
 
-## 0.5.0 in prova
+## 0.5.0 · inclusa nella 0.6.0
 
 - Inserimento consecutivo dei giocatori con Invio o +. Il pulsante finale salva anche l’ultimo nome ancora nel campo.
 - Montepremi, pannello del tavolo e home stabili con la tastiera aperta. Campi e conferma nella finestra sopra la tastiera per quota, aste, scambi, premi, salvataggio e rinomina.

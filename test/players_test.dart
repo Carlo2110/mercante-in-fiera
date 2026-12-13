@@ -20,35 +20,39 @@ Game table() => Game()
   ..percentage = true;
 
 void main() {
-  test('Rimborso totale, scambi in entrambi i sensi e indici riallineati', () {
-    final g = table();
-    expect(g.pot, 122);
-    expect(g.contribution(1), 45);
-    g.removePlayer(1, keepMoney: false);
-    expect(g.names, ['Ada', 'Leo', 'Lia']);
-    expect(g.pot, 77);
-    expect(g.costs, [20, 28, 29]);
-    expect(g.winners, [null, 2, 1, null, 0]);
-    expect(g.moves.length, 2);
-    expect(g.moves.last.seller, 2);
-    expect(g.moves.last.buyer, 1);
-    expect(g.moves.first.buyer, 2);
-    expect(g.prizes.total, 77);
-    expect(g.complete, false);
-    g.winners = [0, 2, 1, 0, 0];
-    expect(g.balances.total, 0);
-    expect(Game.decode(g.encode()).balances, g.balances);
-  });
+  for (final choice in Withdrawal.values) {
+    test('Ritiro $choice conserva scambi, premi e saldo delle controparti', () {
+      final g = table();
+      final refund = [45, 25, 0][choice.index];
+      final original = g.costs;
+      final trades = g.moves.where((m) => m.seller != null).toList();
+      expect(g.refundFor(1, choice), refund);
+      g.withdraw(1, choice);
+      expect(g.moves.where((m) => m.seller != null), trades);
+      expect(g.costs, original..[1] -= refund);
+      expect(g.winners, [1, 3, 2, 1, 0]);
+      expect(g.pot, 122 - refund);
+      expect(g.prizes.total, g.pot);
+      expect(g.complete, true);
+      g.phase = 3;
+      final restored = Game.decode(g.encode());
+      expect(restored.active(1), false);
+      expect(restored.winnings[1], g.prizes[0] + g.prizes[3]);
+      expect(restored.balances, g.balances);
+      expect(restored.balances.total, 0);
+      expect(Summary([restored]).balances, g.balances);
+    });
+  }
 
   test('Quota trattenuta, salvataggio, pagamenti, nuove partite', () {
     final g = table();
     final initial = g.costs;
-    g.removePlayer(1, keepMoney: true);
+    g.withdraw(1, Withdrawal.keepAll);
     expect(g.pot, 122);
     expect(g.costs, initial);
-    expect(g.winners, [null, 3, 2, null, 0]);
+    expect(g.winners, [1, 3, 2, 1, 0]);
     expect(g.playingNames, ['Ada', 'Leo', 'Lia']);
-    expect(() => g.removePlayer(1, keepMoney: false), throwsStateError);
+    expect(() => g.withdraw(1, Withdrawal.refundAllBank), throwsStateError);
     g.fee = 10;
     expect(g.feeTotal, 50);
     expect(g.costs[1], 50);
@@ -79,14 +83,14 @@ void main() {
   test('Due attivi minimi e compatibilità delle vecchie serate', () {
     final g = Game.decode(table().encode());
     expect(g.retainedFees, isEmpty);
-    g.removePlayer(3, keepMoney: true);
-    g.removePlayer(0, keepMoney: false);
+    g.withdraw(3, Withdrawal.keepAll);
+    g.withdraw(0, Withdrawal.refundAllBank);
     expect(g.activeCount, 2);
     expect(g.playingNames, ['Carlo', 'Leo']);
-    expect(g.feeFor(2), 20);
+    expect(g.feeFor(3), 20);
     expect(g.costs.total, g.pot);
-    expect(() => g.removePlayer(0, keepMoney: true), throwsStateError);
-    expect(() => g.removePlayer(1, keepMoney: false), throwsStateError);
+    expect(() => g.withdraw(0, Withdrawal.keepAll), throwsStateError);
+    expect(() => g.withdraw(1, Withdrawal.refundAllBank), throwsStateError);
   });
 
   test('Uscite miste e saldi conservati su tavoli casuali', () {
@@ -104,12 +108,14 @@ void main() {
       }
       while (g.activeCount > 2) {
         final id = g.players.elementAt(r.nextInt(g.activeCount)).$1;
-        final was = g.pot, paid = g.contribution(id);
-        final keep = r.nextBool();
+        final choice = Withdrawal.values[r.nextInt(3)];
+        final was = g.pot, refund = g.refundFor(id, choice);
         final before = g.costs;
-        g.removePlayer(id, keepMoney: keep);
-        if (keep) expect(g.costs, before);
-        expect(g.pot, was - (keep ? 0 : paid));
+        final trades = g.moves.where((m) => m.seller != null).toList();
+        g.withdraw(id, choice);
+        expect(g.moves.where((m) => m.seller != null), trades);
+        expect(g.costs, before..[id] -= refund);
+        expect(g.pot, was - refund);
         expect(g.costs.total, g.pot);
         expect(Game.decode(g.encode()).costs, g.costs);
       }
@@ -125,7 +131,7 @@ void main() {
         ..percentage = false
         ..manual = [40, 30, 22, 20, 10];
       final evening = Evening(round)..previous.add(prior);
-      round.removePlayer(1, keepMoney: false);
+      round.withdraw(1, Withdrawal.refundAllBank);
       expect(round.manual.total, 122);
       expect(round.complete, false);
       round.manual = [25, 20, 15, 10, 7];
@@ -136,17 +142,15 @@ void main() {
       final totals = Summary(restored.finished);
       expect(
         totals.people.singleWhere((p) => p.name == 'Carlo').balance,
-        prior.balances[1],
+        prior.balances[1] + 15 + 10 - 5,
       );
       expect(totals.balances.total, 0);
       expect(restored.current.complete, true);
     },
   );
 
-  for (final keep in [true, false]) {
-    testWidgets('Aste, ingresso e uscita con conferma (trattieni: $keep)', (
-      t,
-    ) async {
+  for (final choice in Withdrawal.values) {
+    testWidgets('Aste, ingresso e uscita con conferma ($choice)', (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(360, 780);
       addTearDown(t.view.reset);
@@ -189,12 +193,18 @@ void main() {
       await menu();
       await label('Rimuovi giocatore');
       await label('Ada');
-      await label(keep ? 'Lascia nel montepremi' : 'Restituisci tutto');
+      await label(
+        [
+          'Restituisci quota e aste',
+          'Restituisci solo le aste',
+          'Lascia tutto nel montepremi',
+        ][choice.index],
+      );
       await label('Rimuovi');
       expect(find.byTooltip('Asta di Ada'), findsNothing);
       expect(find.text('2 giocatori'), findsOneWidget);
       final stored = Book.decode(saved!).active.current;
-      expect(stored.pot, keep ? 75 : 40);
+      expect(stored.pot, [40, 60, 75][choice.index]);
       expect(stored.playingNames, ['Leo', 'Lia']);
       await label('Compravendita');
       await label('Chi compra');
@@ -208,9 +218,10 @@ void main() {
       expect(g.names[g.moves.last.seller!], 'Lia');
       await label('Gestisci premi');
       await tap(find.text('Assegna').first);
-      expect(find.text('Ada'), findsNothing);
-      await label('Lia');
-      expect(g.names[g.winners[0]!], 'Lia');
+      expect(find.text('Ritirato'), findsOneWidget);
+      await label('Ada');
+      expect(g.names[g.winners[0]!], 'Ada');
+      expect(Book.decode(saved!).active.current.winners[0], 0);
     });
   }
 }

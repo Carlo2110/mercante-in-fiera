@@ -54,6 +54,8 @@ class Move {
   const Move(this.buyer, this.amount, [this.seller]);
 }
 
+enum Withdrawal { refundAllBank, refundAuctions, keepAll }
+
 class Game {
   Game();
   List<String> names = [];
@@ -64,8 +66,8 @@ class Game {
   List<int> weights = [4000, 2500, 2000, 1000, 500];
   List<int?> winners = List.filled(5, null, growable: true);
   bool percentage = false;
-  // Chi lascia la quota resta nel bilancio, ma non partecipa ai nuovi movimenti.
-  // La quota viene congelata al momento dell'uscita.
+  // Anche una quota trattenuta di zero identifica un ritirato. Gli indici
+  // restano validi per compravendite, premi e bilancio.
   Map<String, int> retainedFees = {};
   int get activeCount => names.length - retainedFees.length;
   bool active(int i) => !retainedFees.containsKey(names[i]);
@@ -75,42 +77,26 @@ class Game {
   int feeFor(int i) => retainedFees[names[i]] ?? fee;
   int get feeTotal => fee * activeCount + retainedFees.values.total;
 
-  int contribution(int i) =>
-      feeFor(i) +
-      moves
-          .where((m) => m.buyer == i && m.seller == null)
-          .map((m) => m.amount)
-          .total;
+  int refundFor(int i, Withdrawal choice) {
+    if (choice == Withdrawal.keepAll) return 0;
+    final auctions = moves
+        .where((m) => m.buyer == i && m.seller == null)
+        .map((m) => m.amount)
+        .total;
+    return auctions + (choice == Withdrawal.refundAllBank ? feeFor(i) : 0);
+  }
 
-  void removePlayer(int i, {required bool keepMoney}) {
+  void withdraw(int i, Withdrawal choice) {
     RangeError.checkValidIndex(i, names);
     if (phase != 1 || !active(i) || activeCount <= 2) {
       throw StateError('Servono almeno due giocatori attivi durante le aste.');
     }
-    if (keepMoney) {
-      retainedFees[names[i]] = fee;
-    } else {
-      // Rimuovi solo i movimenti che coinvolgono chi esce. Riassegna gli
-      // indici degli altri senza alterare importi, ordine o controparti.
-      int shift(int id) => id > i ? id - 1 : id;
+    retainedFees[names[i]] = choice == Withdrawal.refundAllBank ? 0 : fee;
+    if (choice != Withdrawal.keepAll) {
       moves = [
         for (final m in moves)
-          if (m.buyer != i && m.seller != i)
-            Move(
-              shift(m.buyer),
-              m.amount,
-              m.seller == null ? null : shift(m.seller!),
-            ),
+          if (m.buyer != i || m.seller != null) m,
       ];
-      names.removeAt(i);
-    }
-    for (var j = 0; j < winners.length; j++) {
-      final w = winners[j];
-      if (w == i) {
-        winners[j] = null;
-      } else if (w != null && !keepMoney && w > i) {
-        winners[j] = w - 1;
-      }
     }
   }
 

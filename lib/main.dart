@@ -211,72 +211,76 @@ class _TableState extends State<TableScreen> {
     );
     if (!mounted || i == null) return;
     final name = game.names[i];
-    final paid = game.contribution(i);
     final account = Summary([game], inProgress: true).people[i];
-    final hasTrades = account.purchases != 0 || account.sales != 0;
-    final keep = await sheet<bool>(
+    final pot = game.pot;
+    final choice = await sheet<Withdrawal>(
       context,
       Builder(
-        builder: (ctx) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Rimuovere $name?', style: title(25)),
-            gap,
-            detail('Quota', game.feeFor(i)),
-            detail('Aste', paid - game.feeFor(i)),
-            if (account.purchases > 0) detail('Acquisti', account.purchases),
-            if (account.sales > 0) detail('Vendite', account.sales),
-            if (game.winners.contains(i)) ...[
+        builder: (ctx) {
+          Widget option(Withdrawal mode, String label, IconData icon) {
+            final refund = game.refundFor(i, mode);
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(icon, color: green),
+              title: Text(label, style: strong),
+              subtitle: Text(
+                'Montepremi ${euro(pot - refund)} · Saldo ${euro(account.balance + refund)}',
+              ),
+              onTap: () => Navigator.pop(ctx, mode),
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Ritiro di $name', style: title(25)),
+              gap,
+              detail('Quota', account.fees),
+              detail('Aste', account.auctions),
+              if (account.purchases > 0) detail('Acquisti', account.purchases),
+              if (account.sales > 0) detail('Vendite', account.sales),
               gap,
               const Text(
-                'Dovrai riassegnare i premi di questo giocatore.',
-                style: TextStyle(color: red),
+                'Gli scambi restano validi. Chi si ritira può ancora vincere. I saldi qui sotto sono prima dei premi.',
+                style: TextStyle(color: muted),
+              ),
+              gap,
+              const Divider(),
+              option(
+                Withdrawal.refundAllBank,
+                'Restituisci quota e aste',
+                Icons.undo_rounded,
+              ),
+              const Divider(),
+              option(
+                Withdrawal.refundAuctions,
+                'Restituisci solo le aste',
+                Icons.gavel,
+              ),
+              const Divider(),
+              option(
+                Withdrawal.keepAll,
+                'Lascia tutto nel montepremi',
+                Icons.savings_outlined,
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Annulla'),
               ),
             ],
-            gap,
-            const Divider(),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.undo_rounded),
-              title: const Text('Restituisci tutto', style: strong),
-              subtitle: Text(
-                'Dopo il rimborso il montepremi è di ${euro(game.pot - paid)}. '
-                '${hasTrades ? 'Annulla anche gli scambi per entrambi i giocatori.' : 'Azzera il saldo di questa partita.'}',
-              ),
-              onTap: () => Navigator.pop(ctx, false),
-            ),
-            const Divider(),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.savings_outlined),
-              title: const Text('Lascia nel montepremi', style: strong),
-              subtitle: Text(
-                'Il montepremi resta a ${euro(game.pot)}. '
-                'Il giocatore resta nei conti finali${hasTrades ? ' con tutti gli scambi' : ''}.',
-              ),
-              onTap: () => Navigator.pop(ctx, true),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Annulla'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
-    if (!mounted || keep == null) return;
-    if (!await confirm(
-          context,
-          keep
-              ? 'Rimuovere $name mantenendo ${euro(paid)} nel montepremi?'
-              : 'Rimuovere $name e annullare tutti i suoi movimenti di questa partita?',
-          'Rimuovi',
-        ) ||
-        !mounted) {
-      return;
+    if (!mounted || choice == null) return;
+    final refund = game.refundFor(i, choice);
+    final question = refund == 0
+        ? 'Confermi il ritiro di $name senza rimborso?'
+        : 'Confermi il ritiro di $name con un rimborso di ${euro(refund)} dal montepremi?';
+    if (await confirm(context, question, 'Rimuovi') && mounted) {
+      change(() => game.withdraw(i, choice));
     }
-    change(() => game.removePlayer(i, keepMoney: keep));
   }
 
   Future<void> editFee() async {
@@ -350,9 +354,9 @@ class _TableState extends State<TableScreen> {
                             );
                             return ListTile(
                               leading: const Icon(Icons.person_remove_outlined),
-                              title: Text('${entry.key} · Uscito'),
+                              title: Text('${entry.key} · Ritirato'),
                               subtitle: Text(
-                                'Quota mantenuta · ${euro(entry.value)}',
+                                'Quota nel montepremi · ${euro(entry.value)}',
                               ),
                             );
                           }
@@ -615,10 +619,11 @@ class _TableState extends State<TableScreen> {
         children: [
           Text('Chi vince il ${i + 1}° premio?', style: title(23)),
           gap,
-          for (final (id, n) in game.players)
+          for (final (id, n) in game.names.indexed)
             ListTile(
               leading: Figure(id),
               title: Text(n, style: strong),
+              subtitle: game.active(id) ? null : const Text('Ritirato'),
               selected: game.winners[i] == id,
               onTap: () => Navigator.pop(context, id),
             ),

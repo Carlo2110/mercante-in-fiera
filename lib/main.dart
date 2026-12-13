@@ -219,12 +219,50 @@ class _TableState extends State<TableScreen> {
         builder: (ctx) {
           Widget option(Withdrawal mode, String label, IconData icon) {
             final refund = game.refundFor(i, mode);
+            final net = account.balance + refund;
+            final outcome = net < 0
+                ? 'Deve pagare ${euro(-net)}'
+                : net > 0
+                ? 'Deve ricevere ${euro(net)}'
+                : 'In pari';
             return ListTile(
               contentPadding: EdgeInsets.zero,
+              minLeadingWidth: 22,
+              horizontalTitleGap: 10,
               leading: Icon(icon, color: green),
-              title: Text(label, style: strong),
-              subtitle: Text(
-                'Montepremi ${euro(pot - refund)} · Saldo ${euro(account.balance + refund)}',
+              title: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Text(label, style: strong.copyWith(fontSize: 16)),
+                  ),
+                  if (mode != Withdrawal.keepAll) ...[
+                    space,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          euro(refund),
+                          style: strong.copyWith(color: green),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              subtitle: Wrap(
+                spacing: 10,
+                children: [
+                  Text('Montepremi ${euro(pot - refund)}'),
+                  Text(
+                    outcome,
+                    style: TextStyle(
+                      color: net < 0 ? red : green,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
               onTap: () => Navigator.pop(ctx, mode),
             );
@@ -242,7 +280,7 @@ class _TableState extends State<TableScreen> {
               if (account.sales > 0) detail('Vendite', account.sales),
               gap,
               const Text(
-                'Gli scambi restano validi. Chi si ritira può ancora vincere. I saldi qui sotto sono prima dei premi.',
+                'Gli scambi restano validi. Chi si ritira può ancora vincere. Gli importi da pagare o ricevere escludono i premi.',
                 style: TextStyle(color: muted),
               ),
               gap,

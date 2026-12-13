@@ -188,6 +188,22 @@ void main() {
       await menu();
       await label('Rimuovi giocatore');
       await label('Ada');
+      expect(find.text('In pari'), findsOneWidget);
+      expect(find.text('Deve pagare 2,00 €'), findsOneWidget);
+      expect(find.text('Deve pagare 3,50 €'), findsOneWidget);
+      for (final (label, amount) in [
+        ('Restituisci quota e aste', '3,50 €'),
+        ('Restituisci solo le aste', '1,50 €'),
+      ]) {
+        final row = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(ListTile),
+        );
+        expect(
+          find.descendant(of: row, matching: find.text(amount)),
+          findsOneWidget,
+        );
+      }
       await label('Annulla');
       expect(g.pot, 75);
       await menu();

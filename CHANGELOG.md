@@ -2,7 +2,7 @@
 
 ## 0.7.0 in prova
 
-- Tre opzioni per il ritiro con anteprima del montepremi e del saldo. Puoi restituire quota e aste, solo le aste o lasciare tutto nel montepremi.
+- Tre opzioni per il ritiro con rimborso in evidenza, montepremi aggiornato e importo residuo da pagare o ricevere. Puoi restituire quota e aste, solo le aste o lasciare tutto nel montepremi.
 - Gli scambi restano validi. Chi si ritira può ancora vincere e conserva i premi già assegnati.
 
 ## 0.6.0 · 13 dicembre 2026

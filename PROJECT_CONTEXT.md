@@ -23,7 +23,7 @@ La 0.6.0 è la versione pubblica per Android. La home e il tavolo restano fermi 
 ### Ingressi e uscite durante le aste
 
 - Il menu è disponibile anche prima della prima asta. I nuovi partecipanti pagano la quota corrente. Devono restare almeno due partecipanti attivi.
-- Nella 0.7.0 in prova, il ritiro riguarda solo gli importi del banco. **Restituisci quota e aste** azzera entrambi, **Restituisci solo le aste** mantiene la quota corrente, **Lascia tutto nel montepremi** mantiene entrambi. La finestra mostra il montepremi risultante e il saldo prima dei premi.
+- Nella 0.7.0 in prova, il ritiro riguarda solo gli importi del banco. **Restituisci quota e aste** azzera entrambi, **Restituisci solo le aste** mantiene la quota corrente, **Lascia tutto nel montepremi** mantiene entrambi. Il rimborso del banco è accanto alla scelta. Sotto compaiono il montepremi risultante e quanto il giocatore deve ancora pagare o ricevere prima dei premi. Se il saldo è zero, appare “In pari”.
 - Le compravendite restano valide per entrambi i giocatori. Il ritirato può ricevere premi e conserva quelli già assegnati. Non può partecipare a nuove aste o scambi. Nella partita successiva ripartono i soli attivi.
 - Una voce in `retainedFees` indica il ritiro anche se vale zero. Non rimuovere o rinumerare i posti. Usa `names` per bilancio e premi e `players` per i soli attivi. I salvataggi della 0.6.0 restano leggibili. Le operazioni già cancellate in passato non possono essere ricostruite.
 

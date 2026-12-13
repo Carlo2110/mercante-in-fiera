@@ -138,24 +138,34 @@ class _ResultsState extends State<Results> {
             tilePadding: EdgeInsets.zero,
             title: const Text('Movimenti e premi', style: strong),
             children: [
-              detail(
-                game.retainedFees.isEmpty
-                    ? 'Quota per giocatore'
-                    : 'Quota giocatori attivi',
-                game.fee,
-              ),
-              for (final entry in game.retainedFees.entries)
-                detail('Quota · ${entry.key} (uscito)', entry.value),
-              for (final m in game.moves)
-                detail(
-                  m.seller == null
-                      ? 'Asta · ${game.names[m.buyer]}'
-                      : '${game.names[m.buyer]} compra da ${game.names[m.seller!]}',
-                  m.amount,
+              Builder(
+                builder: (_) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    detail(
+                      game.retainedFees.isEmpty
+                          ? 'Quota per giocatore'
+                          : 'Quota giocatori attivi',
+                      game.fee,
+                    ),
+                    for (final entry in game.retainedFees.entries)
+                      detail('Quota · ${entry.key} (uscito)', entry.value),
+                    for (final m in game.moves)
+                      detail(
+                        m.seller == null
+                            ? 'Asta · ${game.names[m.buyer]}'
+                            : '${game.names[m.buyer]} compra da ${game.names[m.seller!]}',
+                        m.amount,
+                      ),
+                    const Divider(),
+                    for (final (i, v) in game.prizes.indexed)
+                      detail(
+                        '${i + 1}° premio · ${game.names[game.winners[i]!]}',
+                        v,
+                      ),
+                  ],
                 ),
-              const Divider(),
-              for (final (i, v) in game.prizes.indexed)
-                detail('${i + 1}° premio · ${game.names[game.winners[i]!]}', v),
+              ),
             ],
           ),
         ],

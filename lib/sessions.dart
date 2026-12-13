@@ -29,7 +29,7 @@ class Summary {
       if (!inProgress && (game.phase != 3 || !game.complete)) {
         throw StateError('Partita incompleta');
       }
-      pot += game.pot;
+      pot += game.feeTotal;
       // Gli indici valgono solo nella singola partita.
       final seats = [
         for (final n in game.names)
@@ -42,6 +42,7 @@ class Summary {
       }
       for (final m in game.moves) {
         if (m.seller == null) {
+          pot += m.amount;
           seats[m.buyer].auctions += m.amount;
           seats[m.buyer].wins++;
         } else {

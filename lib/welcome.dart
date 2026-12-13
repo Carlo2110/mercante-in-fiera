@@ -618,7 +618,10 @@ class _LobbyState extends State<Lobby> {
                                     ),
                                   ),
                                 ],
-                                for (final e in list) ...[entry(e), gap],
+                                for (final e in list) ...[
+                                  Builder(builder: (_) => entry(e)),
+                                  gap,
+                                ],
                               ],
                             ),
                           ),

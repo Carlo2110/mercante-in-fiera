@@ -66,18 +66,40 @@ class GrainBackdrop extends StatelessWidget {
   const GrainBackdrop({required this.child, super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Stack(fit: StackFit.expand, children: [const _GrainLayer(), child]);
+  Widget build(BuildContext context) {
+    final grain = context.dependOnInheritedWidgetOfExactType<_GrainTexture>()!;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RawImage(
+          image: grain.image,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.low,
+        ),
+        child,
+      ],
+    );
+  }
 }
 
-class _GrainLayer extends StatefulWidget {
-  const _GrainLayer();
+class _GrainTexture extends InheritedWidget {
+  final ui.Image? image;
+  const _GrainTexture(this.image, {required super.child});
 
   @override
-  State<_GrainLayer> createState() => _GrainLayerState();
+  bool updateShouldNotify(_GrainTexture oldWidget) => image != oldWidget.image;
 }
 
-class _GrainLayerState extends State<_GrainLayer> {
+/// Un'unica texture per copertina, home e tavolo, anche passando da una pagina all'altra.
+class GrainScope extends StatefulWidget {
+  final Widget child;
+  const GrainScope({required this.child, super.key});
+
+  @override
+  State<GrainScope> createState() => _GrainScopeState();
+}
+
+class _GrainScopeState extends State<GrainScope> {
   ui.Image? texture;
 
   @override
@@ -127,11 +149,8 @@ class _GrainLayerState extends State<_GrainLayer> {
   }
 
   @override
-  Widget build(BuildContext context) => RawImage(
-    image: texture,
-    fit: BoxFit.fill,
-    filterQuality: FilterQuality.low,
-  );
+  Widget build(BuildContext context) =>
+      _GrainTexture(texture, child: widget.child);
 }
 
 class ActionButton extends StatelessWidget {
@@ -378,10 +397,17 @@ class _AmountSheetState extends State<AmountSheet> {
   String fmt(int n) => widget.percent ? decimal(n) : money(n);
   int? get value =>
       widget.percent ? parseHundredths(field.text) : parseMoney(field.text);
+  void clearError() {
+    if (invalid) setState(() => invalid = false);
+  }
+
   void setNumber(int n) {
-    field.text = fmt(n);
-    field.selection = TextSelection.collapsed(offset: field.text.length);
-    setState(() => invalid = false);
+    final text = fmt(n);
+    field.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    clearError();
   }
 
   @override
@@ -456,7 +482,7 @@ class _AmountSheetState extends State<AmountSheet> {
             LengthLimitingTextInputFormatter(10),
           ],
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() => invalid = false),
+          onChanged: (_) => clearError(),
           onEditingComplete: () {},
           onSubmitted: (_) => submit(),
           decoration: InputDecoration(
@@ -467,7 +493,7 @@ class _AmountSheetState extends State<AmountSheet> {
               icon: const Icon(Icons.backspace_outlined),
               onPressed: () {
                 field.clear();
-                setState(() => invalid = false);
+                clearError();
               },
             ),
           ),

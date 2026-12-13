@@ -1,5 +1,11 @@
 # Cronologia
 
+## 1.0.1 in prova
+
+- Inserimento degli importi più leggero. L’app evita di ricostruire i menu dei giocatori e i pulsanti rapidi a ogni cifra.
+- La copertina, la home e il tavolo riutilizzano la stessa trama. La schermata Aste calcola i totali in un solo passaggio sui movimenti.
+- La home prepara le serate man mano che entrano in vista. Il riepilogo prepara i dettagli dei movimenti e dei premi quando si apre la sezione.
+
 ## 1.0.0 · 13 dicembre 2026
 
 Prima versione stabile per Android.

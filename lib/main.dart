@@ -83,7 +83,7 @@ class Mercante extends StatelessWidget {
           fillColor: Color(0x66ffffff),
         ),
       ),
-      home: TableScreen(book, save),
+      home: GrainScope(child: TableScreen(book, save)),
     );
   }
 }
@@ -562,8 +562,8 @@ class _TableState extends State<TableScreen> {
     );
   }
 
-  Widget auction() {
-    final people = Summary([game], inProgress: true).people;
+  Widget auction(Summary bids) {
+    final people = bids.people;
     final count = people.map((p) => p.wins).total;
     return ListView(
       controller: scroll,
@@ -804,7 +804,7 @@ class _TableState extends State<TableScreen> {
     scroll: scroll,
     select: (i) => setState(() => selection = i),
   );
-  Widget bottom() {
+  Widget bottom(int pot) {
     final phase = game.phase;
     return SafeArea(
       maintainBottomViewPadding: true,
@@ -839,7 +839,7 @@ class _TableState extends State<TableScreen> {
               ActionButton(
                 'Gestisci premi',
                 Icons.arrow_forward_rounded,
-                game.pot > 0 ? () => go(2) : null,
+                pot > 0 ? () => go(2) : null,
               ),
             ],
             if (phase == 2) ...[
@@ -884,6 +884,12 @@ class _TableState extends State<TableScreen> {
       );
     }
     final phase = game.phase;
+    final bids = phase == 1 ? Summary([game], inProgress: true) : null;
+    final pot = phase != 3
+        ? (bids?.pot ?? game.pot)
+        : selection == 0
+        ? evening.finished.map((g) => g.pot).total
+        : evening.finished[selection - 1].pot;
     final setupLocked =
         game.moves.isNotEmpty ||
         game.retainedFees.isNotEmpty ||
@@ -980,15 +986,9 @@ class _TableState extends State<TableScreen> {
                         : phase == 0
                         ? 'Montepremi iniziale'
                         : 'Montepremi',
-                    euro(
-                      phase != 3
-                          ? game.pot
-                          : selection == 0
-                          ? evening.finished.map((g) => g.pot).total
-                          : evening.finished[selection - 1].pot,
-                    ),
+                    euro(pot),
                     breakdown: phase == 1
-                        ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(game.auctionTotal)}'
+                        ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(pot - game.feeTotal)}'
                         : null,
                     home: home,
                     back: phase == 0 ? null : back,
@@ -1009,13 +1009,13 @@ class _TableState extends State<TableScreen> {
                               key: ValueKey((evening, game, phase)),
                               child: switch (phase) {
                                 0 => setup(),
-                                1 => auction(),
+                                1 => auction(bids!),
                                 2 => prizes(),
                                 _ => results(),
                               },
                             ),
                           ),
-                          bottom(),
+                          bottom(pot),
                         ],
                       ),
                     ),

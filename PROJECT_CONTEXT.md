@@ -18,18 +18,18 @@ In lib, game.dart e sessions.dart gestiscono calcoli e serate. main.dart inizial
 
 La prima release pubblica firmata è v0.4.0. Il download è nel README. Sul nuovo PC seguire docs/nuovo-pc.md e verificare l’ambiente. La disponibilità del backup della firma va confermata separatamente prima della prossima pubblicazione.
 
-La 0.6.0 è la versione pubblica per Android. La home e il tavolo restano fermi durante la digitazione. Per i nuovi campi usa editorSheet in components.dart e controlla la visibilità della conferma. Invio o + registra subito un giocatore e mantiene il campo attivo. Fine chiude la finestra, Aggiungi e chiudi registra anche il nome in corso.
+La 0.7.0 è la versione pubblica per Android. La home e il tavolo restano fermi durante la digitazione. Per i nuovi campi usa editorSheet in components.dart e controlla la visibilità della conferma. Invio o + registra subito un giocatore e mantiene il campo attivo. Fine chiude la finestra, Aggiungi e chiudi registra anche il nome in corso.
 
 ### Ingressi e uscite durante le aste
 
 - Il menu è disponibile anche prima della prima asta. I nuovi partecipanti pagano la quota corrente. Devono restare almeno due partecipanti attivi.
-- Nella 0.7.0 in prova, il ritiro riguarda solo gli importi del banco. **Restituisci quota e aste** azzera entrambi, **Restituisci solo le aste** mantiene la quota corrente, **Lascia tutto nel montepremi** mantiene entrambi. Il rimborso del banco è accanto alla scelta. Sotto compaiono il montepremi risultante e quanto il giocatore deve ancora pagare o ricevere prima dei premi. Se il saldo è zero, appare “In pari”.
+- Il ritiro riguarda solo gli importi del banco. **Restituisci quota e aste** azzera entrambi, **Restituisci solo le aste** mantiene la quota corrente, **Lascia tutto nel montepremi** mantiene entrambi. Il rimborso del banco è accanto alla scelta. Sotto compaiono il montepremi risultante e quanto il giocatore deve ancora pagare o ricevere prima dei premi. Se il saldo è zero, appare “In pari”.
 - Le compravendite restano valide per entrambi i giocatori. Il ritirato può ricevere premi e conserva quelli già assegnati. Non può partecipare a nuove aste o scambi. Nella partita successiva ripartono i soli attivi.
 - Una voce in `retainedFees` indica il ritiro anche se vale zero. Non rimuovere o rinumerare i posti. Usa `names` per bilancio e premi e `players` per i soli attivi. I salvataggi della 0.6.0 restano leggibili. Le operazioni già cancellate in passato non possono essere ricostruite.
 
 ### Verifiche e prossimi passi
 
 - `flutter analyze` senza segnalazioni e 33 test superati. I test in `test/players_test.dart` includono rimborsi, scambi, salvataggi e serate cumulative. In `test/rendering_test.dart` si verifica il riuso della trama con 15 giocatori, durante lo scorrimento e l’apertura della tastiera.
-- La 0.7.0 ARM64 è compilata in modalità release, firmata per le prove locali e installata sopra la precedente versione di sviluppo. Non distribuire questo APK come release pubblica.
+- La release pubblica è universale e usa lo stesso certificato della 0.6.0. La 0.7.0 ARM64 è compilata in modalità release, firmata per le prove locali e installata sopra la precedente versione di sviluppo. Non distribuire questo APK come release pubblica.
 - Da completare sul dispositivo sbloccato il confronto dello scorrimento della lista Aste. Ripetere quattro scorrimenti alternati sullo stesso elenco. Misurare i tempi dei frame presentati escludendo le pause tra i gesti. Distinguere le misure sul telefono dai test del singolo sfondo su PC.
 - Il pulsante nel README segue la release più recente. Per le prossime pubblicazioni seguire [la guida alla firma](docs/nuovo-pc.md).

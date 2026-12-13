@@ -41,10 +41,15 @@ Apri il menu **⋮** di una serata per rinominarla o consultare i risultati dell
 
 Apri il menu **☰** in alto a sinistra. Con **Aggiungi giocatore** la quota entra subito nel montepremi. Con **Rimuovi giocatore** puoi controllare gli importi prima di confermare. Devono restare almeno due giocatori attivi.
 
-- **Restituisci tutto** toglie quota e aste dal montepremi e annulla gli scambi del giocatore per entrambe le parti.
-- **Lascia nel montepremi** conserva quota, aste e scambi. Il giocatore esce dal tavolo e resta nei conti finali.
+- **Restituisci quota e aste** sottrae dal montepremi la quota e tutte le aste del giocatore.
+- **Restituisci solo le aste** lascia nel montepremi la quota di ingresso.
+- **Lascia tutto nel montepremi** mantiene sia la quota sia le aste.
 
-Le partite precedenti restano invariate. Riassegna gli eventuali premi del giocatore uscito e ricontrolla i premi manuali se il montepremi cambia.
+Accanto alle opzioni di rimborso trovi la cifra restituita. Sotto ogni scelta vedi il nuovo montepremi e quanto il giocatore deve ancora pagare o ricevere prima dei premi. Se leggi **In pari**, non resta nulla da regolare per quella partita prima delle vincite.
+
+**Le compravendite restano valide in tutti e tre i casi.** Chi si ritira rimane nel bilancio, conserva i premi già assegnati e può ancora vincere. Lo trovi tra i vincitori con la dicitura **Ritirato**. Non partecipa a nuove aste o scambi e non viene aggiunto automaticamente alla partita successiva.
+
+Le partite precedenti restano invariate. Se il montepremi cambia, ricontrolla i premi manuali.
 
 ## Come leggere la schermata Aste
 

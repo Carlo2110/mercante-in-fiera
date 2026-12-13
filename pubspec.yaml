@@ -1,7 +1,7 @@
 name: mercante_in_fiera
 description: Conti, premi e pagamenti del Mercante in fiera.
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 environment:
   sdk: ^3.14.3
 dependencies:
@@ -17,3 +17,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/figure.png
+    - assets/copertina.png

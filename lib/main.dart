@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'sessions.dart';
+import 'welcome.dart';
 import 'results.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -95,7 +96,28 @@ class TableScreen extends StatefulWidget {
   State<TableScreen> createState() => _TableState();
 }
 
+enum _Page { cover, lobby, table }
+
 class _TableState extends State<TableScreen> {
+  _Page page = _Page.cover;
+  void home() {
+    switchGame(() {
+      book.pause();
+      page = _Page.lobby;
+    });
+  }
+
+  void open([Evening? e]) {
+    switchGame(() {
+      if (e == null) {
+        book.create();
+      } else {
+        book.resume(e);
+      }
+      page = _Page.table;
+    });
+  }
+
   Book get book => widget.initial;
   Evening get evening => book.active;
   Game get game => evening.current;
@@ -162,7 +184,7 @@ class _TableState extends State<TableScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Potrai riprenderla dalla cartella in alto, con tutti i movimenti.',
+                  'Potrai riprenderla dalla home, con tutti i movimenti.',
                 ),
                 gap,
                 TextFormField(
@@ -195,103 +217,8 @@ class _TableState extends State<TableScreen> {
     switchGame(() {
       evening.label = label;
       book.pause();
+      page = _Page.lobby;
     });
-    await queue;
-    if (mounted && !savingError && evening.empty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Serata salvata sul telefono.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  Future<void> archive() async {
-    ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    FocusScope.of(context).unfocus();
-    final pending = game.phase != 3 && evening.previous.isNotEmpty;
-    final result = await sheet<int>(
-      context,
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('Serate salvate', style: title(26)),
-          gap,
-          if (!evening.empty) ...[
-            Text(evening.title, style: strong),
-            Text(
-              'Partita ${evening.number} · Salvataggio automatico',
-              style: const TextStyle(color: muted),
-            ),
-            gap,
-            ActionButton(
-              'Salva ed esci',
-              Icons.bookmark_outline,
-              () => Navigator.pop(context, -1),
-              outline: true,
-            ),
-            if (pending)
-              TextButton(
-                onPressed: () => Navigator.pop(context, -2),
-                child: const Text('Rivedi le partite concluse'),
-              ),
-            gap,
-            const Divider(),
-            gap,
-          ],
-          if (book.saved.isEmpty)
-            const Text(
-              'Qui troverai le serate che decidi di mettere da parte.',
-            ),
-          if (book.saved.isNotEmpty) ...[
-            Text('Riprendi una serata', style: title(21)),
-            gap,
-            if (!evening.empty)
-              const Text(
-                'Quella attuale verrà conservata.',
-                style: TextStyle(color: muted),
-              ),
-            for (final (i, e) in book.saved.indexed) ...[
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(e.title, style: strong),
-                subtitle: Text(
-                  '${e.label.isEmpty ? '' : '${e.date}\n'}Partita ${e.number} · ${['Preparazione', 'Aste', 'Premi', 'Risultati'][e.current.phase]}\n${e.current.names.join(', ')}',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.pop(context, i),
-              ),
-              const Divider(),
-            ],
-          ],
-        ],
-      ),
-    );
-    if (!mounted || result == null) return;
-    if (result == -1) {
-      await saveAndExit();
-      return;
-    }
-    if (result == -2) {
-      await showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        useSafeArea: true,
-        isScrollControlled: true,
-        builder: (ctx) => SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(ctx).height * .77,
-            child: Results(evening.previous),
-          ),
-        ),
-      );
-      return;
-    }
-    switchGame(() => book.resume(book.saved[result]));
   }
 
   String? validateName(String n, [int? index]) {
@@ -472,12 +399,6 @@ class _TableState extends State<TableScreen> {
             child: const Text('Torna ai risultati senza iniziare'),
           ),
         ],
-        if (evening.empty && book.saved.isNotEmpty)
-          TextButton.icon(
-            onPressed: archive,
-            icon: const Icon(Icons.folder_open),
-            label: Text('Riprendi una serata (${book.saved.length})'),
-          ),
         gap,
         Material(
           color: const Color(0xfff4e7cd),
@@ -841,6 +762,18 @@ class _TableState extends State<TableScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (page == _Page.cover) {
+      return Cover(enter: () => setState(() => page = _Page.lobby));
+    }
+    if (page == _Page.lobby) {
+      return Lobby(
+        book,
+        create: open,
+        resume: open,
+        update: change,
+        savingError: savingError,
+      );
+    }
     final phase = game.phase;
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final setupLocked = game.moves.isNotEmpty;
@@ -887,9 +820,14 @@ class _TableState extends State<TableScreen> {
     }
 
     return PopScope(
-      canPop: phase == 0 || phase == 1 && setupLocked,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && phase > 0) back();
+        if (didPop) return;
+        if (phase == 0 || (phase == 1 && setupLocked)) {
+          home();
+        } else {
+          back();
+        }
       },
       child: Scaffold(
         backgroundColor: green,
@@ -918,7 +856,7 @@ class _TableState extends State<TableScreen> {
                             ? evening.finished.map((g) => g.pot).total
                             : evening.finished[selection - 1].pot,
                       ),
-                      archive: archive,
+                      home: home,
                       back: phase == 0 ? null : back,
                       history: phase == 1 || phase == 2 ? history : null,
                       menu: phase == 1 && setupLocked,

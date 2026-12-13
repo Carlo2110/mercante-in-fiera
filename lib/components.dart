@@ -113,7 +113,7 @@ class BannerTop extends StatelessWidget {
   final String caption;
   final String amount;
   final VoidCallback? back, history;
-  final VoidCallback archive;
+  final VoidCallback home;
   final bool menu;
   const BannerTop(
     this.caption,
@@ -121,7 +121,7 @@ class BannerTop extends StatelessWidget {
     super.key,
     this.back,
     this.history,
-    required this.archive,
+    required this.home,
     this.menu = false,
   });
   @override
@@ -188,13 +188,9 @@ class BannerTop extends StatelessWidget {
                     tooltip: 'Storico',
                   ),
                 IconButton(
-                  onPressed: archive,
-                  tooltip: 'Serate salvate',
-                  icon: const Icon(
-                    Icons.folder_open_rounded,
-                    color: paper,
-                    size: 26,
-                  ),
+                  onPressed: home,
+                  tooltip: 'Torna alla home',
+                  icon: const Icon(Icons.home_outlined, color: paper, size: 26),
                 ),
               ],
             ),

@@ -60,6 +60,7 @@ class Evening {
     : started = started ?? DateTime.now();
   final DateTime started;
   String label;
+  bool archived = false;
   final previous = <Game>[];
   Game current;
   int get number => previous.length + 1;
@@ -88,23 +89,53 @@ class Evening {
     current = previous.removeLast();
   }
 
+  void removeRound(int numberToRemove) {
+    if (number <= 1 || numberToRemove < 1 || numberToRemove > number) {
+      throw RangeError('Numero partita non valido');
+    }
+    if (numberToRemove == number) {
+      current = previous.removeLast();
+    } else {
+      previous.removeAt(numberToRemove - 1);
+    }
+  }
+
   Map<String, Object> toJson() => {
     'started': started.toIso8601String(),
+    'archived': archived,
     'label': label,
     'current': current.toJson(),
     'previous': [for (final g in previous) g.toJson()],
   };
-  factory Evening.fromJson(Map<String, dynamic> o) => Evening(
-    Game.fromJson(o['current']),
-    started: DateTime.parse(o['started']),
-    label: o['label'],
-  )..previous.addAll([for (final g in o['previous']) Game.fromJson(g)]);
+  factory Evening.fromJson(Map<String, dynamic> o) =>
+      Evening(
+          Game.fromJson(o['current']),
+          started: DateTime.parse(o['started']),
+          label: o['label'],
+        )
+        ..archived = (o['archived'] ?? false)
+        ..previous.addAll([for (final g in o['previous']) Game.fromJson(g)]);
 }
 
 class Book {
   Book(this.active);
   Evening active;
   final saved = <Evening>[];
+  List<Evening> get entries => [if (!active.empty) active, ...saved];
+
+  void create() {
+    if (!active.empty) pause();
+    active = Evening(active.current);
+  }
+
+  void remove(Evening e) {
+    if (e == active) {
+      active = Evening(fresh(e.current));
+    } else if (!saved.remove(e)) {
+      throw StateError('Serata non trovata');
+    }
+  }
+
   void pause() {
     if (active.empty) return;
     saved.insert(0, active);
@@ -112,8 +143,13 @@ class Book {
   }
 
   void resume(Evening other) {
+    if (other == active) {
+      other.archived = false;
+      return;
+    }
     if (!saved.remove(other)) throw StateError('Serata non trovata');
     if (!active.empty) saved.insert(0, active);
+    other.archived = false;
     active = other;
   }
 

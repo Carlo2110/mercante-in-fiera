@@ -35,6 +35,10 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    expect(find.text('Nome giocatore'), findsNothing);
+    await tap(find.text('Premi per iniziare'));
+    expect(find.text('Le tue serate'), findsOneWidget);
+    await tap(find.text('Nuova partita'));
     for (final name in ['Carlo', 'Marco', 'Andrea', 'Luca', 'Paolo']) {
       await text(name);
       await tap(find.byTooltip('Aggiungi giocatore'));
@@ -80,14 +84,14 @@ void main() {
     expect(find.text('Partita 2'), findsOneWidget);
     expect(Book.decode(saved!).active.previous.single.moves.length, 2);
     await tap(find.text('Inizia partita'));
-    await tap(find.byTooltip('Serate salvate'));
-    await tap(find.text('Salva ed esci'));
-    await text('Amici');
-    await tap(find.text('Salva ed esci'));
-    expect(find.text('Chi gioca stasera?'), findsOneWidget);
+    await tap(find.byTooltip('Torna alla home'));
     expect(Book.decode(saved!).active.current.names, isEmpty);
-    await tap(find.byTooltip('Serate salvate'));
-    await tap(find.text('Amici'));
+    await tap(find.byTooltip('Gestisci serata'));
+    await tap(find.text('Rinomina'));
+    await text('Amici');
+    await tap(find.text('Salva'));
+    expect(find.text('Amici'), findsOneWidget);
+    await tap(find.text('Continua'));
     expect(find.text('Aste'), findsOneWidget);
     expect(Book.decode(saved!).active.number, 2);
     expect(Book.decode(saved!).active.current.moves, isEmpty);
@@ -115,6 +119,10 @@ void main() {
       ..weights = [5000, 5000]
       ..winners = [0, 0];
     await t.pumpWidget(Mercante(g, save: (_) async {}));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Premi per iniziare'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Continua'));
     await t.pumpAndSettle();
     for (final n in ['1,5', '2,5']) {
       await t.tap(find.text('0,00 €').first);

@@ -494,12 +494,48 @@ class _TableState extends State<TableScreen> {
 
   Widget auction() {
     final people = Summary([game], inProgress: true).people;
+    final count = people.map((p) => p.wins).total;
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(19, 14, 16, 12),
       children: [
         section('Aste', counter()),
-        gap,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                count == 1 ? '1 asta effettuata' : '$count aste effettuate',
+                style: const TextStyle(color: muted, fontSize: 14),
+              ),
+            ),
+            TextButton(
+              onPressed: editFee,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                backgroundColor: const Color(0xfff3e7d0),
+                minimumSize: const Size(0, 34),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Quota ${euro(game.fee)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  const Icon(Icons.edit_outlined, size: 16),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
         const Row(
           children: [
             Expanded(
@@ -508,7 +544,7 @@ class _TableState extends State<TableScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
-            Text('Quota e aste', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('Saldo', style: TextStyle(fontWeight: FontWeight.bold)),
             SizedBox(width: 55),
           ],
         ),
@@ -856,6 +892,9 @@ class _TableState extends State<TableScreen> {
                             ? evening.finished.map((g) => g.pot).total
                             : evening.finished[selection - 1].pot,
                       ),
+                      breakdown: phase == 1
+                          ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(game.auctionTotal)}'
+                          : null,
                       home: home,
                       back: phase == 0 ? null : back,
                       history: phase == 1 || phase == 2 ? history : null,

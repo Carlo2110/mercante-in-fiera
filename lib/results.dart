@@ -248,7 +248,7 @@ class _AccountCardState extends State<AccountCard> {
                   const Divider(),
                   const SizedBox(height: 5),
                   detail('Quota', p.fees),
-                  detail('Aste', p.auctions),
+                  detail(p.winLabel, p.auctions),
                   detail('Acquisti', p.purchases),
                 ],
               ],
@@ -295,7 +295,13 @@ class BidRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bank = person.fees + person.auctions;
+    final balance = person.balance;
+    const secondary = TextStyle(
+      color: muted,
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      fontFeatures: [FontFeature.tabularFigures()],
+    );
     return InkWell(
       onTap: bid,
       child: Padding(
@@ -308,17 +314,51 @@ class BidRow extends StatelessWidget {
                 Figure(index, size: 46),
                 space,
                 Expanded(
-                  child: Text(
-                    person.name,
-                    style: strong,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              person.name,
+                              style: strong,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${balance > 0 ? '+' : ''}${euro(balance)}',
+                            style: strong.copyWith(
+                              color: balance < 0
+                                  ? red
+                                  : balance > 0
+                                  ? green
+                                  : muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.gavel_rounded,
+                            size: 14,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(person.winLabel, style: secondary),
+                          ),
+                          if (person.wins > 0) ...[
+                            const SizedBox(width: 4),
+                            Text(euro(-person.auctions), style: secondary),
+                          ],
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  euro(-bank),
-                  style: strong.copyWith(color: bank == 0 ? muted : red),
                 ),
                 const SizedBox(width: 5),
                 IconButton.filled(

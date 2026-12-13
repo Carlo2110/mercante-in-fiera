@@ -26,10 +26,18 @@ Apri il menu **⋮** di una serata per rinominarla o consultare i risultati dell
 ## Al tavolo
 
 1. Inserisci i nomi e la quota comune. Il valore iniziale è 2,00 €.
-2. Durante le aste tocca il nome o il pulsante **+**. La colonna **Quota e aste** mostra con un segno meno la spesa verso il banco. Gli acquisti tra giocatori compaiono con il meno e le vendite con il più, anche se hanno lo stesso importo.
+2. Durante le aste tocca il nome o il pulsante **+**. La colonna **Saldo** mostra le vendite meno la quota, le aste e gli acquisti. Sotto il nome compaiono il numero di aste vinte e la relativa spesa. Le compravendite sono indicate separatamente.
 3. Per uno scambio tra giocatori, scegli **Compravendita**, specifica chi compra, chi vende e il prezzo. Lo scambio modifica i saldi personali e lascia invariato il montepremi. Dall’icona dell’orologio puoi correggere o eliminare i movimenti.
 4. In **Gestisci premi** scegli quanti premi assegnare con i pulsanti − e +. Tocca ciascun valore per modificarlo e assegna i vincitori. Una persona può vincere più volte. Puoi registrare scambi anche in questa fase.
 5. Quando la somma coincide con il montepremi, **Calcola pagamenti** mostra le istruzioni e il bilancio individuale.
+
+## Come leggere la schermata Aste
+
+Sotto il montepremi trovi il totale delle quote e quello delle aste. Accanto al numero di aste effettuate puoi toccare **Quota** per modificare l’importo dovuto da ciascun giocatore nella partita in corso.
+
+Con una quota di 2,00 €, tre aste da 5,00 € complessivi, acquisti per 2,30 € e vendite per 1,00 €, Carlo ha un saldo di **−8,30 €**. Solo la quota e le aste portano denaro nel montepremi, per un totale di 7,00 €.
+
+Ogni movimento d’asta vale una vittoria, indipendentemente da quante carte comprende. Correggere il prezzo non cambia il conteggio. Eliminando l’asta si aggiornano sia il conteggio sia il saldo. I contatori ripartono da zero a ogni partita.
 
 ## Una serata, più partite
 
@@ -39,7 +47,7 @@ Dopo il bilancio premi **Continua con la partita 2** per portare avanti i saldi.
 
 Paga solo a fine serata usando **Totale serata**. I saldi delle partite concluse si compensano prima del calcolo dei pagamenti. Il menu consente di consultare anche i singoli risultati e i movimenti precedenti. Per iniziare da zero dopo aver saldato, usa **Salva ed esci**.
 
-Nel **Bilancio** tocca un giocatore per espandere la spesa in quote, aste e acquisti. Vendite e premi sono due entrate distinte. Il saldo è la loro somma meno la spesa.
+Nel **Bilancio** tocca un giocatore per vedere le quote, le aste vinte con la relativa spesa e gli acquisti, per la singola partita o per tutta la serata. Vendite e premi sono due entrate distinte. Il saldo è la loro somma meno la spesa.
 
 <img src="docs/serata.png" width="270" alt="Tre partite insieme">
 

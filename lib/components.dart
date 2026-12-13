@@ -115,6 +115,7 @@ class BannerTop extends StatelessWidget {
   final VoidCallback? back, history;
   final VoidCallback home;
   final bool menu;
+  final String? breakdown;
   const BannerTop(
     this.caption,
     this.amount, {
@@ -123,6 +124,7 @@ class BannerTop extends StatelessWidget {
     this.history,
     required this.home,
     this.menu = false,
+    this.breakdown,
   });
   @override
   Widget build(BuildContext context) {
@@ -136,7 +138,11 @@ class BannerTop extends StatelessWidget {
           12,
           compact ? 4 : 12,
           12,
-          compact ? 10 : 21,
+          breakdown != null
+              ? 10
+              : compact
+              ? 10
+              : 21,
         ),
         child: Column(
           children: [
@@ -220,6 +226,21 @@ class BannerTop extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(amount, style: title(compact ? 32 : 48, paper)),
             ),
+            if (breakdown != null) ...[
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  breakdown!,
+                  style: const TextStyle(
+                    color: paper,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

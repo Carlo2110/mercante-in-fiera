@@ -7,6 +7,12 @@ class Account {
   Account(this.name);
   final String name;
   int fees = 0, auctions = 0, purchases = 0, sales = 0, prizes = 0;
+  int wins = 0;
+  String get winLabel => switch (wins) {
+    0 => 'Nessuna asta',
+    1 => '1 asta vinta',
+    _ => '$wins aste vinte',
+  };
   int get expenses => fees + auctions + purchases;
   int get balance => prizes + sales - expenses;
 }
@@ -37,6 +43,7 @@ class Summary {
       for (final m in game.moves) {
         if (m.seller == null) {
           seats[m.buyer].auctions += m.amount;
+          seats[m.buyer].wins++;
         } else {
           seats[m.buyer].purchases += m.amount;
           seats[m.seller!].sales += m.amount;

@@ -64,9 +64,10 @@ class Game {
   List<int> weights = [4000, 2500, 2000, 1000, 500];
   List<int?> winners = List.filled(5, null, growable: true);
   bool percentage = false;
-  int get pot =>
-      fee * names.length +
+  int get feeTotal => fee * names.length;
+  int get auctionTotal =>
       moves.where((m) => m.seller == null).map((m) => m.amount).total;
+  int get pot => feeTotal + auctionTotal;
   List<int> get costs {
     final result = List.filled(names.length, fee);
     for (final m in moves) {

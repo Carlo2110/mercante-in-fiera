@@ -1,5 +1,11 @@
 # Cronologia
 
+## 0.6.0 in prova
+
+- Trama del tavolo disegnata una volta e riutilizzata durante lo scorrimento, la digitazione e gli aggiornamenti degli importi.
+- Aggiunta e rimozione dei giocatori dal menu Aste, con quota automatica e anteprima del montepremi.
+- Due opzioni di uscita con conferma. Si possono annullare tutti i movimenti del giocatore nella partita corrente oppure conservarli nel bilancio della serata.
+
 ## 0.5.0 in prova
 
 - Inserimento consecutivo dei giocatori con Invio o +. Il pulsante finale salva anche l’ultimo nome ancora nel campo.

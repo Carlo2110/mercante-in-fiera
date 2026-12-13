@@ -1,7 +1,7 @@
 name: mercante_in_fiera
 description: Conti, premi e pagamenti del Mercante in fiera.
 publish_to: 'none'
-version: 0.5.0+5
+version: 0.6.0+6
 environment:
   sdk: ^3.14.3
 dependencies:

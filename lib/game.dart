@@ -64,12 +64,61 @@ class Game {
   List<int> weights = [4000, 2500, 2000, 1000, 500];
   List<int?> winners = List.filled(5, null, growable: true);
   bool percentage = false;
-  int get feeTotal => fee * names.length;
+  // Chi lascia la quota resta nel bilancio, ma non partecipa ai nuovi movimenti.
+  // La quota viene congelata al momento dell'uscita.
+  Map<String, int> retainedFees = {};
+  int get activeCount => names.length - retainedFees.length;
+  bool active(int i) => !retainedFees.containsKey(names[i]);
+  Iterable<(int, String)> get players =>
+      names.indexed.where((p) => active(p.$1));
+  Iterable<String> get playingNames => players.map((p) => p.$2);
+  int feeFor(int i) => retainedFees[names[i]] ?? fee;
+  int get feeTotal => fee * activeCount + retainedFees.values.total;
+
+  int contribution(int i) =>
+      feeFor(i) +
+      moves
+          .where((m) => m.buyer == i && m.seller == null)
+          .map((m) => m.amount)
+          .total;
+
+  void removePlayer(int i, {required bool keepMoney}) {
+    RangeError.checkValidIndex(i, names);
+    if (phase != 1 || !active(i) || activeCount <= 2) {
+      throw StateError('Servono almeno due giocatori attivi durante le aste.');
+    }
+    if (keepMoney) {
+      retainedFees[names[i]] = fee;
+    } else {
+      // Rimuovi solo i movimenti che coinvolgono chi esce. Riassegna gli
+      // indici degli altri senza alterare importi, ordine o controparti.
+      int shift(int id) => id > i ? id - 1 : id;
+      moves = [
+        for (final m in moves)
+          if (m.buyer != i && m.seller != i)
+            Move(
+              shift(m.buyer),
+              m.amount,
+              m.seller == null ? null : shift(m.seller!),
+            ),
+      ];
+      names.removeAt(i);
+    }
+    for (var j = 0; j < winners.length; j++) {
+      final w = winners[j];
+      if (w == i) {
+        winners[j] = null;
+      } else if (w != null && !keepMoney && w > i) {
+        winners[j] = w - 1;
+      }
+    }
+  }
+
   int get auctionTotal =>
       moves.where((m) => m.seller == null).map((m) => m.amount).total;
   int get pot => feeTotal + auctionTotal;
   List<int> get costs {
-    final result = List.filled(names.length, fee);
+    final result = List.generate(names.length, feeFor);
     for (final m in moves) {
       result[m.buyer] += m.amount;
       if (m.seller != null) result[m.seller!] -= m.amount;
@@ -122,6 +171,7 @@ class Game {
   String encode() => jsonEncode(toJson());
   Map<String, dynamic> toJson() => {
     'names': names,
+    if (retainedFees.isNotEmpty) 'retainedFees': retainedFees,
     'fee': fee,
     'phase': phase,
     'manual': manual,
@@ -136,6 +186,7 @@ class Game {
   factory Game.fromJson(Map<String, dynamic> d) {
     return Game()
       ..names = List<String>.from(d['names'])
+      ..retainedFees = Map<String, int>.from(d['retainedFees'] ?? {})
       ..fee = d['fee']
       ..phase = d['phase']
       ..manual = List<int>.from(d['manual'])

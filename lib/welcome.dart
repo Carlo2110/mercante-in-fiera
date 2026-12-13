@@ -29,8 +29,7 @@ class Cover extends StatelessWidget {
                 colors: [Color(0xff20563c), green, Color(0xff082b1c)],
               ),
             ),
-            child: CustomPaint(
-              painter: const Grain(),
+            child: GrainBackdrop(
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -243,7 +242,7 @@ class _LobbyState extends State<Lobby> {
         title: Text(question, style: title(22)),
         content: SingleChildScrollView(
           child: Text(
-            '${e.title}\n${e.current.names.join(', ')}\n\n$message Non puoi annullare questa operazione.',
+            '${e.title}\n${e.current.playingNames.join(', ')}\n\n$message Non puoi annullare questa operazione.',
           ),
         ),
         actions: [
@@ -280,7 +279,7 @@ class _LobbyState extends State<Lobby> {
           Text(e.title, style: title(23)),
           const SizedBox(height: 5),
           Text(
-            '${e.number} ${many ? 'partite' : 'partita'} · ${e.current.names.join(', ')}',
+            '${e.number} ${many ? 'partite' : 'partita'} · ${e.current.playingNames.join(', ')}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: muted),
@@ -352,7 +351,9 @@ class _LobbyState extends State<Lobby> {
               for (final (i, g) in rounds.indexed)
                 ListTile(
                   title: Text('Partita ${i + 1} · ${euro(g.pot)}'),
-                  subtitle: Text('${phaseLabel(g)} · ${g.names.join(', ')}'),
+                  subtitle: Text(
+                    '${phaseLabel(g)} · ${g.playingNames.join(', ')}',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.pop(context, i + 1),
                 ),
@@ -445,7 +446,7 @@ class _LobbyState extends State<Lobby> {
                       Text(
                         g.names.isEmpty
                             ? 'Nessun giocatore'
-                            : g.names.join(', '),
+                            : g.playingNames.join(', '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: muted, fontSize: 13),
@@ -502,8 +503,7 @@ class _LobbyState extends State<Lobby> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: green,
-      body: CustomPaint(
-        painter: const Grain(),
+      body: GrainBackdrop(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),

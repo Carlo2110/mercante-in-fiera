@@ -182,10 +182,102 @@ class _TableState extends State<TableScreen> {
   Future<void> addPlayers() => editorSheet<void>(
     context,
     PlayerSheet(
-      names: game.names,
+      game: game,
       add: (value) => change(() => game.names.add(value)),
     ),
   );
+
+  Future<void> removePlayer() async {
+    final i = await sheet<int>(
+      context,
+      Builder(
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Rimuovi giocatore', style: title(25)),
+            gap,
+            for (final (id, name) in game.players)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Figure(id),
+                title: Text(name, style: strong),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(ctx, id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || i == null) return;
+    final name = game.names[i];
+    final paid = game.contribution(i);
+    final account = Summary([game], inProgress: true).people[i];
+    final hasTrades = account.purchases != 0 || account.sales != 0;
+    final keep = await sheet<bool>(
+      context,
+      Builder(
+        builder: (ctx) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Rimuovere $name?', style: title(25)),
+            gap,
+            detail('Quota', game.feeFor(i)),
+            detail('Aste', paid - game.feeFor(i)),
+            if (account.purchases > 0) detail('Acquisti', account.purchases),
+            if (account.sales > 0) detail('Vendite', account.sales),
+            if (game.winners.contains(i)) ...[
+              gap,
+              const Text(
+                'Dovrai riassegnare i premi di questo giocatore.',
+                style: TextStyle(color: red),
+              ),
+            ],
+            gap,
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.undo_rounded),
+              title: const Text('Restituisci tutto', style: strong),
+              subtitle: Text(
+                'Dopo il rimborso il montepremi è di ${euro(game.pot - paid)}. '
+                '${hasTrades ? 'Annulla anche gli scambi per entrambi i giocatori.' : 'Azzera il saldo di questa partita.'}',
+              ),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.savings_outlined),
+              title: const Text('Lascia nel montepremi', style: strong),
+              subtitle: Text(
+                'Il montepremi resta a ${euro(game.pot)}. '
+                'Il giocatore resta nei conti finali${hasTrades ? ' con tutti gli scambi' : ''}.',
+              ),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Annulla'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || keep == null) return;
+    if (!await confirm(
+          context,
+          keep
+              ? 'Rimuovere $name mantenendo ${euro(paid)} nel montepremi?'
+              : 'Rimuovere $name e annullare tutti i suoi movimenti di questa partita?',
+          'Rimuovi',
+        ) ||
+        !mounted) {
+      return;
+    }
+    change(() => game.removePlayer(i, keepMoney: keep));
+  }
 
   Future<void> editFee() async {
     final value = await editorSheet<int>(
@@ -204,6 +296,7 @@ class _TableState extends State<TableScreen> {
         AmountSheet(
           'Compravendita',
           names: game.names,
+          excluded: game.retainedFees.keys,
           buyer: old?.buyer,
           seller: old?.seller,
           initial: old?.amount ?? 0,
@@ -239,14 +332,30 @@ class _TableState extends State<TableScreen> {
             children: [
               Text('Storico movimenti', style: title(26)),
               gap,
-              Text('Quota per giocatore · ${euro(game.fee)}'),
+              Text(
+                game.retainedFees.isEmpty
+                    ? 'Quota per giocatore · ${euro(game.fee)}'
+                    : 'Quota attivi · ${euro(game.fee)}',
+              ),
               gap,
               Expanded(
-                child: game.moves.isEmpty
+                child: game.moves.isEmpty && game.retainedFees.isEmpty
                     ? const Center(child: Text('Ancora nessun movimento.'))
                     : ListView.builder(
-                        itemCount: game.moves.length,
+                        itemCount: game.moves.length + game.retainedFees.length,
                         itemBuilder: (_, k) {
+                          if (k >= game.moves.length) {
+                            final entry = game.retainedFees.entries.elementAt(
+                              k - game.moves.length,
+                            );
+                            return ListTile(
+                              leading: const Icon(Icons.person_remove_outlined),
+                              title: Text('${entry.key} · Uscito'),
+                              subtitle: Text(
+                                'Quota mantenuta · ${euro(entry.value)}',
+                              ),
+                            );
+                          }
                           final i = game.moves.length - k - 1,
                               m = game.moves[i];
                           return ListTile(
@@ -319,7 +428,7 @@ class _TableState extends State<TableScreen> {
     ],
   );
   Widget counter() => Text(
-    '${game.names.length} giocatori',
+    '${game.activeCount} giocatori',
     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
   );
   Widget setup() {
@@ -469,14 +578,15 @@ class _TableState extends State<TableScreen> {
         ),
         const SizedBox(height: 8),
         const Divider(),
-        for (final (i, p) in people.indexed) ...[
-          BidRow(
-            person: p,
-            index: i,
-            bid: () => move(bidder: i),
-          ),
-          const Divider(),
-        ],
+        for (final (i, p) in people.indexed)
+          if (game.active(i)) ...[
+            BidRow(
+              person: p,
+              index: i,
+              bid: () => move(bidder: i),
+            ),
+            const Divider(),
+          ],
       ],
     );
   }
@@ -505,7 +615,7 @@ class _TableState extends State<TableScreen> {
         children: [
           Text('Chi vince il ${i + 1}° premio?', style: title(23)),
           gap,
-          for (final (id, n) in game.names.indexed)
+          for (final (id, n) in game.players)
             ListTile(
               leading: Figure(id),
               title: Text(n, style: strong),
@@ -731,14 +841,16 @@ class _TableState extends State<TableScreen> {
       );
     }
     final phase = game.phase;
-    final setupLocked = game.moves.isNotEmpty;
+    final setupLocked =
+        game.moves.isNotEmpty ||
+        game.retainedFees.isNotEmpty ||
+        game.winners.any((w) => w != null);
     void back() {
-      if (phase == 1 && setupLocked) {
-        showModalBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          builder: (ctx) => SafeArea(
-            child: Column(
+      if (phase == 1) {
+        sheet<void>(
+          context,
+          Builder(
+            builder: (ctx) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
@@ -748,6 +860,28 @@ class _TableState extends State<TableScreen> {
                     Navigator.pop(ctx);
                     editFee();
                   },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.person_add_alt_1),
+                  title: const Text('Aggiungi giocatore'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    addPlayers();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.person_remove_outlined),
+                  title: const Text('Rimuovi giocatore'),
+                  subtitle: game.activeCount > 2
+                      ? null
+                      : const Text('Servono almeno due giocatori.'),
+                  enabled: game.activeCount > 2,
+                  onTap: game.activeCount <= 2
+                      ? null
+                      : () {
+                          Navigator.pop(ctx);
+                          removePlayer();
+                        },
                 ),
                 ListTile(
                   leading: const Icon(Icons.history),
@@ -781,14 +915,13 @@ class _TableState extends State<TableScreen> {
         if (phase == 0 || (phase == 1 && setupLocked)) {
           home();
         } else {
-          back();
+          go(phase - 1);
         }
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: green,
-        body: CustomPaint(
-          painter: const Grain(),
+        body: GrainBackdrop(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
@@ -817,7 +950,7 @@ class _TableState extends State<TableScreen> {
                     home: home,
                     back: phase == 0 ? null : back,
                     history: phase == 1 || phase == 2 ? history : null,
-                    menu: phase == 1 && setupLocked,
+                    menu: phase == 1,
                   ),
                   Expanded(
                     child: Material(

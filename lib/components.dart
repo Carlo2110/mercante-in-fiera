@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -57,25 +59,79 @@ class Figure extends StatelessWidget {
   }
 }
 
-class Grain extends CustomPainter {
-  const Grain();
+/// La trama ha le dimensioni dello schermo, ma non cambia durante il gioco.
+/// Tenerla separata evita di ridisegnarla a ogni animazione del contenuto.
+class GrainBackdrop extends StatelessWidget {
+  final Widget child;
+  const GrainBackdrop({required this.child, super.key});
+
   @override
-  void paint(Canvas canvas, Size size) {
+  Widget build(BuildContext context) =>
+      Stack(fit: StackFit.expand, children: [const _GrainLayer(), child]);
+}
+
+class _GrainLayer extends StatefulWidget {
+  const _GrainLayer();
+
+  @override
+  State<_GrainLayer> createState() => _GrainLayerState();
+}
+
+class _GrainLayerState extends State<_GrainLayer> {
+  ui.Image? texture;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    texture?.dispose();
+    texture = null;
+    if (size.isEmpty) return;
+
+    // Un solo livello raster, anche durante lo scorrimento. Limita la memoria
+    // della trama sui display molto grandi a circa 12 MiB in RGBA.
+    final scale = math.min(
+      dpr,
+      math.sqrt(3145728 / (size.width * size.height)),
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(scale);
     final rng = math.Random(24);
     final paint = Paint()
       ..color = const Color(0x10fff9de)
       ..strokeWidth = .7;
-    for (int i = 0; i < size.width * size.height / 15; i++) {
-      final at = Offset(
-        size.width * rng.nextDouble(),
-        size.height * rng.nextDouble(),
-      );
-      canvas.drawLine(at, at + const Offset(1.7, -.8), paint);
+    // Stesso seme e densità della trama originale, una sola chiamata al canvas.
+    final points = Float32List((size.width * size.height / 15).ceil() * 4);
+    for (var i = 0; i < points.length; i += 4) {
+      final x = size.width * rng.nextDouble();
+      final y = size.height * rng.nextDouble();
+      points[i] = x;
+      points[i + 1] = y;
+      points[i + 2] = x + 1.7;
+      points[i + 3] = y - .8;
     }
+    canvas.drawRawPoints(ui.PointMode.lines, points, paint);
+    final picture = recorder.endRecording();
+    texture = picture.toImageSync(
+      (size.width * scale).ceil(),
+      (size.height * scale).ceil(),
+    );
+    picture.dispose();
   }
 
   @override
-  bool shouldRepaint(Grain oldDelegate) => false;
+  void dispose() {
+    texture?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RawImage(
+    image: texture,
+    fit: BoxFit.fill,
+    filterQuality: FilterQuality.low,
+  );
 }
 
 class ActionButton extends StatelessWidget {
@@ -295,6 +351,7 @@ class AmountSheet extends StatefulWidget {
   final int initial;
   final bool percent, allowZero;
   final List<String>? names;
+  final Iterable<String> excluded;
   final int? buyer, seller, remaining;
   const AmountSheet(
     this.heading, {
@@ -302,6 +359,7 @@ class AmountSheet extends StatefulWidget {
     this.percent = false,
     this.allowZero = false,
     this.names,
+    this.excluded = const [],
     this.buyer,
     this.seller,
     this.remaining,
@@ -357,10 +415,12 @@ class _AmountSheetState extends State<AmountSheet> {
     isExpanded: true,
     items: [
       for (final (i, n) in widget.names!.indexed)
-        DropdownMenuItem(
-          value: i,
-          child: Text(n, overflow: TextOverflow.ellipsis),
-        ),
+        if (!widget.excluded.contains(n) ||
+            i == (first ? widget.buyer : widget.seller))
+          DropdownMenuItem(
+            value: i,
+            child: Text(n, overflow: TextOverflow.ellipsis),
+          ),
     ],
     onChanged: (v) => setState(() {
       if (first) {
@@ -560,9 +620,9 @@ Future<String?> eveningNameSheet(
 }
 
 class PlayerSheet extends StatefulWidget {
-  final List<String> names;
+  final Game game;
   final ValueChanged<String> add;
-  const PlayerSheet({required this.names, required this.add, super.key});
+  const PlayerSheet({required this.game, required this.add, super.key});
   @override
   State<PlayerSheet> createState() => _PlayerSheetState();
 }
@@ -582,7 +642,7 @@ class _PlayerSheetState extends State<PlayerSheet> {
   void submit({bool finish = false}) {
     final value = field.text.trim();
     if (finish && value.isEmpty) return Navigator.pop(context);
-    final duplicate = widget.names.any(
+    final duplicate = widget.game.names.any(
       (n) => n.toLowerCase() == value.toLowerCase(),
     );
     if (value.isEmpty || duplicate) {
@@ -601,7 +661,7 @@ class _PlayerSheetState extends State<PlayerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final names = widget.names;
+    final names = widget.game.playingNames;
     return _Editor(
       action: ValueListenableBuilder<TextEditingValue>(
         valueListenable: field,
@@ -613,6 +673,8 @@ class _PlayerSheetState extends State<PlayerSheet> {
       ),
       children: [
         Text('Aggiungi giocatori', style: title(25)),
+        if (widget.game.phase == 1)
+          Text('Quota di ingresso · ${euro(widget.game.fee)}', style: strong),
         gap,
         Text(
           names.isEmpty

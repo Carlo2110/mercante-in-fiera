@@ -37,7 +37,7 @@ class Summary {
       ];
       final prizes = inProgress ? List.filled(seats.length, 0) : game.winnings;
       for (final (i, p) in seats.indexed) {
-        p.fees += game.fee;
+        p.fees += game.feeFor(i);
         p.prizes += prizes[i];
       }
       for (final m in game.moves) {
@@ -56,7 +56,7 @@ class Summary {
 
 Game fresh(Game last, {bool keepNames = false}) => Game()
   ..fee = last.fee
-  ..names = keepNames ? last.names.toList() : []
+  ..names = keepNames ? last.playingNames.toList() : []
   ..weights = last.weights.toList()
   ..percentage = last.percentage
   ..winners = List.filled(last.weights.length, null, growable: true)

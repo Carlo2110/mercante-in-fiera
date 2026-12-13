@@ -138,7 +138,14 @@ class _ResultsState extends State<Results> {
             tilePadding: EdgeInsets.zero,
             title: const Text('Movimenti e premi', style: strong),
             children: [
-              detail('Quota per giocatore', game.fee),
+              detail(
+                game.retainedFees.isEmpty
+                    ? 'Quota per giocatore'
+                    : 'Quota giocatori attivi',
+                game.fee,
+              ),
+              for (final entry in game.retainedFees.entries)
+                detail('Quota · ${entry.key} (uscito)', entry.value),
               for (final m in game.moves)
                 detail(
                   m.seller == null

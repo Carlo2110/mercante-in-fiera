@@ -2,6 +2,12 @@
 
 App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo telefono. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 
+[![Scarica l’APK per Android](https://img.shields.io/badge/Scarica_per_Android-APK-18533F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Carlo2110/mercante-in-fiera/releases/latest/download/mercante-in-fiera.apk)
+
+Apri il link dal telefono, scarica **mercante-in-fiera.apk** e tocca il file per installarlo. Per aggiornare l’app, scarica di nuovo l’APK e scegli **Aggiorna**. Le [versioni precedenti e le note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases) restano disponibili su GitHub.
+
+> Se hai una versione di sviluppo con firma diversa, Android impedisce l’aggiornamento diretto. Disinstallarla cancella le partite locali.
+
 | Copertina | Home | Gestione |
 | --- | --- | --- |
 | ![Premi per iniziare](docs/copertina.png) | ![Le tue serate](docs/home.png) | ![Menu della serata](docs/gestione.png) |
@@ -84,4 +90,8 @@ flutter test
 flutter run
 ```
 
-Per una build ARM64 destinata alle prove locali esegui `flutter build apk --debug --split-per-abi --target-platform android-arm64`. Il progetto usa la firma di sviluppo locale. Prima della distribuzione pubblica va configurata una chiave di rilascio privata. Non aggiungere chiavi, partite personali o file APK alla repository.
+Per le prove locali su ARM64 esegui `flutter build apk --debug --split-per-abi --target-platform android-arm64`.
+
+Il workflow **Android release** si può avviare da **Actions → Android release → Run workflow**. Esegue analisi e test, poi compila un APK universale senza firma. Per distribuire una versione, scarica l’artefatto del commit verificato e firma l’APK in locale con `apksigner` e la stessa chiave di rilascio usata in precedenza. Verifica la firma con `apksigner verify --verbose --print-certs mercante-in-fiera.apk`.
+
+Allega **mercante-in-fiera.apk** alla release del tag corrispondente. Mantieni questo nome per far funzionare il pulsante di download. Tieni chiavi, password e partite personali fuori dalla repository.

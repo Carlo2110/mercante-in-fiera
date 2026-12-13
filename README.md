@@ -2,27 +2,37 @@
 
 App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo telefono. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 
-| Partita | Aste | Premi | Pagamenti |
+| Partita | Aste | Premi | Bilancio |
 | --- | --- | --- | --- |
-| ![Nuova partita](docs/partita.png) | ![Aste](docs/aste.png) | ![Premi](docs/premi.png) | ![Pagamenti](docs/pagamenti.png) |
+| ![Nuova partita](docs/partita.png) | ![Aste](docs/aste.png) | ![Premi](docs/premi.png) | ![Bilancio](docs/pagamenti.png) |
 
 Anteprime generate dai widget Flutter con dati di esempio. I caratteri possono variare sul dispositivo.
 
 ## Al tavolo
 
-1. Inserisci i nomi e la quota comune. Il valore iniziale è 2 €.
-2. Durante le aste tocca il nome o il pulsante **+**. La colonna **Quota e aste** mostra quanto ogni partecipante deve al banco.
+1. Inserisci i nomi e la quota comune. Il valore iniziale è 2,00 €.
+2. Durante le aste tocca il nome o il pulsante **+**. La colonna **Quota e aste** mostra con un segno meno la spesa verso il banco. Gli acquisti tra giocatori compaiono con il meno e le vendite con il più, anche se hanno lo stesso importo.
 3. Per uno scambio tra giocatori, scegli **Compravendita**, specifica chi compra, chi vende e il prezzo. Lo scambio modifica i saldi personali e lascia invariato il montepremi. Dall’icona dell’orologio puoi correggere o eliminare i movimenti.
 4. In **Gestisci premi** scegli quanti premi assegnare con i pulsanti − e +. Tocca ciascun valore per modificarlo e assegna i vincitori. Una persona può vincere più volte. Puoi registrare scambi anche in questa fase.
 5. Quando la somma coincide con il montepremi, **Calcola pagamenti** mostra le istruzioni e il bilancio individuale.
 
-L’app salva sul dispositivo la partita in corso dopo ogni operazione confermata. Avviare una nuova partita dopo aver confermato la chiusura sostituisce la precedente. Restano la quota, il numero di premi e le percentuali.
+## Una serata, più partite
+
+L’app salva automaticamente sul dispositivo la serata dopo ogni operazione confermata. La cartella in alto apre **Serate salvate**. Con **Salva ed esci** puoi dare un nome alla serata e riprenderla più avanti, anche se mancano dei premi da assegnare. Se apri una serata diversa l’app conserva quella in corso. L’aggiornamento dalla 0.1.0 recupera la partita locale precedente. I dati restano sul telefono e si perdono disinstallando l’app.
+
+Dopo il bilancio premi **Continua con la partita 2** per portare avanti i saldi. I nomi, la quota e le preferenze dei premi sono già impostati e puoi modificarli. Ogni partita ha un nuovo montepremi. Mantieni lo stesso nome per ciascun giocatore, anche se salta una partita o cambia posto. L’app ignora le differenze tra maiuscole e minuscole. Due omonimi devono avere nomi distinti.
+
+Paga solo a fine serata usando **Totale serata**. I saldi delle partite concluse si compensano prima del calcolo dei pagamenti. Il menu consente di consultare anche i singoli risultati e i movimenti precedenti. Per iniziare da zero dopo aver saldato, usa **Salva ed esci**.
+
+Nel **Bilancio** tocca un giocatore per espandere la spesa in quote, aste e acquisti. Vendite e premi sono due entrate distinte. Il saldo è la loro somma meno la spesa.
+
+<img src="docs/serata.png" width="270" alt="Tre partite insieme">
 
 ## Unità e arrotondamento
 
-Ogni unità monetaria interna vale **0,10 €**. Il campo accetta `2,5` e `2,50` e rifiuta `2,55`. I calcoli usano esclusivamente interi. Le percentuali possono avere due decimali e devono sommare al 100%.
+Ogni unità monetaria interna vale **0,10 €**. Tutti gli importi vengono visualizzati con due decimali. Il campo accetta `2,5` e `2,50` e rifiuta `2,55`. I calcoli usano esclusivamente interi. Le percentuali possono avere due decimali e devono sommare al 100%.
 
-Con il metodo dei maggiori resti, ogni quota percentuale viene prima arrotondata per difetto al decimo di euro. I decimi rimasti vanno ai premi con la parte frazionaria maggiore. A parità prevale il premio che compare prima. Con 35,5 € e percentuali 40 / 25 / 20 / 10 / 5 si ottengono 14,2 + 8,9 + 7,1 + 3,5 + 1,8 = **35,5 €**.
+Con il metodo dei maggiori resti, ogni quota percentuale viene prima arrotondata per difetto al decimo di euro. I decimi rimasti vanno ai premi con la parte frazionaria maggiore. A parità prevale il premio che compare prima. Con 35,50 € e percentuali 40 / 25 / 20 / 10 / 5 si ottengono 14,20 + 8,90 + 7,10 + 3,50 + 1,80 = **35,50 €**.
 
 ## Perché il numero di pagamenti è minimo
 
@@ -51,4 +61,4 @@ flutter test
 flutter run
 ```
 
-Per una build ARM64 destinata alle prove locali esegui `flutter build apk --release --target-platform android-arm64`. Il progetto usa la firma di sviluppo locale. Prima della distribuzione pubblica va configurata una chiave di rilascio privata. Non aggiungere chiavi, partite personali o file APK alla repository.
+Per una build ARM64 destinata alle prove locali esegui `flutter build apk --debug --split-per-abi --target-platform android-arm64`. Il progetto usa la firma di sviluppo locale. Prima della distribuzione pubblica va configurata una chiave di rilascio privata. Non aggiungere chiavi, partite personali o file APK alla repository.

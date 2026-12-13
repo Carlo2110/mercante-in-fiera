@@ -97,4 +97,29 @@ void main() {
       check(net, exhaustive(net));
     }
   });
+  test('15 giocatori, 5 gruppi distinti e 10 trasferimenti', () {
+    // I due debitori in ogni terna pagano un singolo creditore.
+    final values = <int>[
+      for (var i = 1; i <= 5; i++) ...[-(i + 10), -i, 10 + 2 * i],
+    ];
+    values.shuffle(Random(7));
+    check(values, 10);
+  });
+  test('Partita salvata in assegnazione, con premi ripetuti e scambi', () {
+    final game = Game()
+      ..names = ['Anna', 'Bruno', 'Ciro']
+      ..percentage = true
+      ..phase = 2
+      ..moves = [const Move(1, 13), const Move(2, 27, 0)]
+      ..winners = [1, 1, null, 0, 2];
+    final restored = Game.decode(game.encode());
+    expect(restored.complete, isFalse);
+    expect(restored.phase, 2);
+    expect(restored.pot, 73);
+    expect(restored.costs, [-7, 33, 47]);
+    restored.winners[2] = 0;
+    expect(restored.complete, isTrue);
+    expect(restored.balances.total, 0);
+    check(restored.balances, null);
+  });
 }

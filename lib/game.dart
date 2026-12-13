@@ -26,8 +26,9 @@ extension Sum on Iterable<int> {
 
 // Percentuali espresse in centesimi di punto. A parità prevale il primo premio.
 List<int> splitPot(int pot, List<int> weights) {
-  if (pot < 0 || weights.total != 10000 || weights.any((v) => v < 0))
+  if (pot < 0 || weights.total != 10000 || weights.any((v) => v < 0)) {
     throw ArgumentError();
+  }
   final units = pot;
   // Scomponi prima di moltiplicare per evitare overflow su cifre grandi.
   final shares = [
@@ -147,8 +148,9 @@ typedef Payment = ({int from, int to, int amount});
 // In un ordine ottimo di n saldi, ogni prefisso a somma zero chiude un
 // gruppo indipendente. Massimizzarne il numero g minimizza i pagamenti (n-g).
 List<Payment> settle(List<int> net) {
-  if (net.total != 0)
+  if (net.total != 0) {
     throw ArgumentError('Il bilancio deve essere in pareggio');
+  }
   final ids = [
     for (var i = 0; i < net.length; i++)
       if (net[i] != 0) i,

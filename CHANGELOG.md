@@ -1,6 +1,8 @@
 # Cronologia
 
-## 0.7.0 · 13 dicembre 2026
+## 1.0.0 · 13 dicembre 2026
+
+Prima versione stabile per Android.
 
 - Tre opzioni per il ritiro con rimborso in evidenza, montepremi aggiornato e importo residuo da pagare o ricevere. Puoi restituire quota e aste, solo le aste o lasciare tutto nel montepremi.
 - Gli scambi restano validi. Chi si ritira può ancora vincere e conserva i premi già assegnati.

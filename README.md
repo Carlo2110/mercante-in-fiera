@@ -1,23 +1,34 @@
-# Mercante in Fiera
+# Il mercante in fiera: gestionale
 
-Progetto di una piccola app Android per chi tiene i conti durante una partita di Mercante in Fiera. Le carte restano sul tavolo. Sul telefono si registrano solo quote, aste e premi.
+App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo telefono. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 
-## Come funziona una partita
+| Partita | Aste | Premi | Pagamenti |
+| --- | --- | --- | --- |
+| ![Nuova partita](docs/partita.png) | ![Aste](docs/aste.png) | ![Premi](docs/premi.png) | ![Pagamenti](docs/pagamenti.png) |
 
-1. Inserisci i nomi e la quota di ingresso comune.
-2. Per ogni asta, scegli il giocatore e registra quanto ha offerto. Il totale personale e il montepremi si aggiornano insieme.
-3. Dividi il montepremi in cinque premi e assegna ciascuno al vincitore. La stessa persona può ricevere più premi. La somma deve coincidere con il montepremi.
-4. Consulta i saldi e la lista dei pagamenti da effettuare a fine partita.
+Anteprime generate dai widget Flutter con dati di esempio. I caratteri possono variare sul dispositivo.
 
-Gli importi si calcolano in centesimi interi, con inserimento rapido a passi di 0,10 €.
+## Al tavolo
 
-## Come ridurre i pagamenti
+1. Inserisci i nomi e la quota comune. Il valore iniziale è 2 €.
+2. Durante le aste tocca il nome o il pulsante **+**. La colonna **Quota e aste** mostra quanto ogni partecipante deve al banco.
+3. Per uno scambio tra giocatori, scegli **Compravendita**, specifica chi compra, chi vende e il prezzo. Lo scambio modifica i saldi personali e lascia invariato il montepremi. Dall’icona dell’orologio puoi correggere o eliminare i movimenti.
+4. In **Gestisci premi** scegli quanti premi assegnare con i pulsanti − e +. Tocca ciascun valore per modificarlo e assegna i vincitori. Una persona può vincere più volte. Puoi registrare scambi anche in questa fase.
+5. Quando la somma coincide con il montepremi, **Calcola pagamenti** mostra le istruzioni e il bilancio individuale.
 
-Il saldo di ogni giocatore è **premi vinti − quota di ingresso − aste vinte**. Chi ha saldo zero ha già chiuso i conti. Chi ha saldo negativo paga direttamente chi ha saldo positivo.
+L’app salva sul dispositivo la partita in corso dopo ogni operazione confermata. Avviare una nuova partita dopo aver confermato la chiusura sostituisce la precedente. Restano la quota, il numero di premi e le percentuali.
 
-Supponiamo che tre giocatori debbano pagare 6 €, 4 € e 3 €, mentre altri due debbano ricevere 7 € e 6 €. Abbinando prima gli importi più grandi, il primo giocatore versa 6 € a chi deve riceverne 7. Rimane 1 € da coprire e servono in tutto quattro pagamenti.
+## Unità e arrotondamento
 
-Si può fare meglio con tre pagamenti, il minimo perché ciascun debitore deve pagare almeno una volta.
+Ogni unità monetaria interna vale **0,10 €**. Il campo accetta `2,5` e `2,50` e rifiuta `2,55`. I calcoli usano esclusivamente interi. Le percentuali possono avere due decimali e devono sommare al 100%.
+
+Con il metodo dei maggiori resti, ogni quota percentuale viene prima arrotondata per difetto al decimo di euro. I decimi rimasti vanno ai premi con la parte frazionaria maggiore. A parità prevale il premio che compare prima. Con 35,5 € e percentuali 40 / 25 / 20 / 10 / 5 si ottengono 14,2 + 8,9 + 7,1 + 3,5 + 1,8 = **35,5 €**.
+
+## Perché il numero di pagamenti è minimo
+
+**Saldo = premi + vendite − quota − aste − acquisti.** I saldi nulli sono già regolati. Gli altri giocatori devono formare gruppi in cui la somma dei saldi è zero.
+
+Supponiamo che A, B e C debbano pagare 6 €, 4 € e 3 €, mentre D ed E debbano ricevere 7 € e 6 €. Abbinando prima le cifre più grandi si ottengono quattro pagamenti. Separando il gruppo A ed E dal gruppo B, C e D bastano tre.
 
 | Chi paga | Chi riceve | Importo |
 | --- | --- | ---: |
@@ -25,8 +36,19 @@ Si può fare meglio con tre pagamenti, il minimo perché ciascun debitore deve p
 | B | D | 4 € |
 | C | D | 3 € |
 
-L'algoritmo previsto cerca il maggior numero di gruppi separati in cui la somma dei saldi è zero. Qui i gruppi sono due, A con E e B con C e D. In un gruppo di k persone che non può essere diviso ulteriormente servono esattamente k − 1 pagamenti. Con meno pagamenti qualcuno resterebbe in un sottogruppo separato, che dovrebbe già avere saldo complessivo zero. Perciò più gruppi indipendenti si trovano, meno pagamenti servono.
+Ogni gruppo connesso di k persone richiede almeno k − 1 pagamenti. All’interno del gruppo basta abbinare debitori e creditori fino a esaurire un saldo a ogni passo, chiudendo gli ultimi due insieme. Quindi per n saldi non nulli e g gruppi indipendenti il minimo è **n − g** quando g è massimo.
 
-## Stato
+In [game.dart](lib/game.dart) l’algoritmo cerca un ordine dei saldi con il massimo numero di somme parziali nulle. Ogni ritorno a zero identifica un gruppo. Fino a 20 saldi non nulli usa programmazione dinamica sui sottoinsiemi, con tempo O(n · 2ⁿ) e spazio O(2ⁿ). Oltre questa soglia usa una ricerca esatta con potatura e memorizzazione degli stati. Con gruppi molto numerosi il calcolo può richiedere più tempo. Sopra i 12 partecipanti viene eseguito in background.
 
-Progetto in fase di definizione. L'app e l'algoritmo sono ancora da implementare.
+## Sviluppo
+
+Progetto Android inizializzato con Flutter 3.50.3 e Dart 3.14.3. Per compilare servono Android SDK e le relative licenze.
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+Per una build ARM64 destinata alle prove locali esegui `flutter build apk --release --target-platform android-arm64`. Il progetto usa la firma di sviluppo locale. Prima della distribuzione pubblica va configurata una chiave di rilascio privata. Non aggiungere chiavi, partite personali o file APK alla repository.

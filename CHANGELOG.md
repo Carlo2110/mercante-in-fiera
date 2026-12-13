@@ -1,6 +1,6 @@
 # Cronologia
 
-## 1.0.1 in prova
+## 1.0.1 · 13 dicembre 2026
 
 - Inserimento degli importi più leggero. L’app evita di ricostruire i menu dei giocatori e i pulsanti rapidi a ogni cifra.
 - La copertina, la home e il tavolo riutilizzano la stessa trama. La schermata Aste calcola i totali in un solo passaggio sui movimenti.

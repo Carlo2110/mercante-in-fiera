@@ -1,6 +1,6 @@
 # Il mercante in fiera: gestionale
 
-**Versione stabile 1.0.0** · [Note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases/tag/v1.0.0)
+**Versione stabile 1.0.1** · [Note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases/tag/v1.0.1)
 
 App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo telefono. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 

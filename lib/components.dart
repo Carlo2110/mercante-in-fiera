@@ -113,6 +113,7 @@ class BannerTop extends StatelessWidget {
   final String caption;
   final String amount;
   final VoidCallback? back, history;
+  final VoidCallback archive;
   final bool menu;
   const BannerTop(
     this.caption,
@@ -120,6 +121,7 @@ class BannerTop extends StatelessWidget {
     super.key,
     this.back,
     this.history,
+    required this.archive,
     this.menu = false,
   });
   @override
@@ -184,9 +186,16 @@ class BannerTop extends StatelessWidget {
                       size: 28,
                     ),
                     tooltip: 'Storico',
-                  )
-                else
-                  const SizedBox(width: 48),
+                  ),
+                IconButton(
+                  onPressed: archive,
+                  tooltip: 'Serate salvate',
+                  icon: const Icon(
+                    Icons.folder_open_rounded,
+                    color: paper,
+                    size: 26,
+                  ),
+                ),
               ],
             ),
             if (!compact) gap,
@@ -373,7 +382,7 @@ class _AmountSheetState extends State<AmountSheet> {
           onChanged: (_) => setState(() => invalid = false),
           onSubmitted: (_) => submit(),
           decoration: InputDecoration(
-            hintText: pct ? '0,00' : '0,0',
+            hintText: '0,00',
             suffixText: pct ? '%' : '€',
             suffixIcon: IconButton(
               tooltip: 'Azzera',
@@ -417,9 +426,12 @@ class _AmountSheetState extends State<AmountSheet> {
                         }
                         setNumber((value ?? 0) + n);
                       },
-                      child: Text(
-                        '+${n < 10 ? money(n) : n ~/ 10}',
-                        style: const TextStyle(fontSize: 15),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '+${money(n)}',
+                          style: const TextStyle(fontSize: 15),
+                        ),
                       ),
                     ),
                   ),

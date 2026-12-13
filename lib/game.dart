@@ -5,7 +5,7 @@ import 'dart:typed_data';
 String decimal(int n) =>
     '${n < 0 ? '−' : ''}${n.abs() ~/ 100},${(n.abs() % 100).toString().padLeft(2, '0')}';
 // Il denaro è sempre un numero intero di decimi di euro.
-String money(int n) => '${n < 0 ? '−' : ''}${n.abs() ~/ 10},${n.abs() % 10}';
+String money(int n) => decimal(n * 10);
 String euro(int n) => '${money(n)} €';
 int? parseMoney(String text) {
   final v = parseHundredths(text);
@@ -55,6 +55,7 @@ class Move {
 }
 
 class Game {
+  Game();
   List<String> names = [];
   int fee = 20;
   int phase = 0;
@@ -117,7 +118,8 @@ class Game {
     }
   }
 
-  String encode() => jsonEncode({
+  String encode() => jsonEncode(toJson());
+  Map<String, dynamic> toJson() => {
     'names': names,
     'fee': fee,
     'phase': phase,
@@ -128,9 +130,9 @@ class Game {
     'moves': [
       for (final m in moves) [m.buyer, m.amount, m.seller],
     ],
-  });
-  static Game decode(String s) {
-    final d = jsonDecode(s);
+  };
+  static Game decode(String s) => Game.fromJson(jsonDecode(s));
+  factory Game.fromJson(Map<String, dynamic> d) {
     return Game()
       ..names = List<String>.from(d['names'])
       ..fee = d['fee']

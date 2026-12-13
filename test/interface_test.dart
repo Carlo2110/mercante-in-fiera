@@ -4,6 +4,8 @@ import 'package:mercante_in_fiera/game.dart';
 import 'package:mercante_in_fiera/main.dart';
 import 'package:mercante_in_fiera/components.dart';
 
+import 'package:mercante_in_fiera/sessions.dart';
+
 void main() {
   testWidgets('Partita sul telefono, correzioni, premi e ripristino', (
     t,
@@ -58,6 +60,8 @@ void main() {
     await tap(find.text('Luca'));
     await text('3');
     await tap(find.text('Conferma'));
+    expect(find.text('Acquisti −3,00 €'), findsOneWidget);
+    expect(find.text('Vendite +3,00 €'), findsOneWidget);
     expect(game.costs, [40, 50, 20, -10, 20]);
     expect(game.pot, 120);
     await tap(find.text('Gestisci premi'));
@@ -71,11 +75,33 @@ void main() {
     expect(find.text('4 in totale'), findsOneWidget);
     expect(find.text('Pagamenti'), findsOneWidget);
     expect(game.balances, [-40, -50, -20, 10, 100]);
-    expect(Game.decode(saved!).balances, game.balances);
-    await tap(find.text('Nuova partita'));
-    await tap(find.text('Nuova partita'));
+    expect(Book.decode(saved!).active.current.balances, game.balances);
+    await tap(find.text('Continua con la partita 2'));
+    expect(find.text('Partita 2'), findsOneWidget);
+    expect(Book.decode(saved!).active.previous.single.moves.length, 2);
+    await tap(find.text('Inizia partita'));
+    await tap(find.byTooltip('Serate salvate'));
+    await tap(find.text('Salva ed esci'));
+    await text('Amici');
+    await tap(find.text('Salva ed esci'));
     expect(find.text('Chi gioca stasera?'), findsOneWidget);
-    expect(Game.decode(saved!).names, isEmpty);
+    expect(Book.decode(saved!).active.current.names, isEmpty);
+    await tap(find.byTooltip('Serate salvate'));
+    await tap(find.text('Amici'));
+    expect(find.text('Aste'), findsOneWidget);
+    expect(Book.decode(saved!).active.number, 2);
+    expect(Book.decode(saved!).active.current.moves, isEmpty);
+    await tap(find.text('Gestisci premi'));
+    for (int i = 0; i < 5; i++) {
+      await tap(find.text('Assegna').first);
+      await tap(find.text('Carlo'));
+    }
+    await tap(find.text('Calcola pagamenti'));
+    expect(find.text('Totale serata · 2 partite'), findsWidgets);
+    expect(find.text('22,00 €'), findsWidgets);
+    await tap(find.text('Totale serata · 2 partite'));
+    await tap(find.text('Solo partita 1'));
+    expect(find.text('12,00 €'), findsWidgets);
   });
   testWidgets('Importi manuali, vincitore multiplo e totali', (t) async {
     t.view.physicalSize = const Size(360, 720);
@@ -91,7 +117,7 @@ void main() {
     await t.pumpWidget(Mercante(g, save: (_) async {}));
     await t.pumpAndSettle();
     for (final n in ['1,5', '2,5']) {
-      await t.tap(find.text('0,0 €').first);
+      await t.tap(find.text('0,00 €').first);
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), n);
       await t.tap(find.text('Conferma'));

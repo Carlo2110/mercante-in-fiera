@@ -42,7 +42,7 @@ void main() {
     expect(parseMoney('0,01'), isNull);
     expect(parseMoney('2.55'), isNull);
     expect(parseMoney('-5'), isNull);
-    expect(euro(-1), '−0,1 €');
+    expect(euro(-1), '−0,10 €');
   });
   test('Premi percentuali e resti', () {
     expect(splitPot(355, [4000, 2500, 2000, 1000, 500]), [142, 89, 71, 35, 18]);

@@ -1,12 +1,12 @@
 # Il mercante in fiera: gestionale
 
-**Versione stabile 1.0.1** · [Note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases/tag/v1.0.1)
+**Versione stabile 1.1.0** · [Note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases/tag/v1.1.0)
 
 App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo dispositivo. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 
 [![Scarica l’APK per Android](https://img.shields.io/badge/Scarica_per_Android-APK-18533F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Carlo2110/mercante-in-fiera/releases/latest/download/mercante-in-fiera.apk)
 
-Apri il link dal telefono, scarica **mercante-in-fiera.apk** e tocca il file per installarlo. Per aggiornare l’app, scarica di nuovo l’APK e scegli **Aggiorna**. Le [versioni precedenti e le note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases) restano disponibili su GitHub.
+Apri il link dal telefono o dal tablet, scarica **mercante-in-fiera.apk** e tocca il file per installarlo. Per aggiornare l’app, scarica di nuovo l’APK e scegli **Aggiorna**. Le [versioni precedenti e le note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases) restano disponibili su GitHub.
 
 > Se hai una versione di sviluppo con firma diversa, Android impedisce l’aggiornamento diretto. Disinstallarla cancella le partite locali.
 
@@ -20,9 +20,9 @@ Apri il link dal telefono, scarica **mercante-in-fiera.apk** e tocca il file per
 
 Anteprime generate dai widget Flutter con dati di esempio. I caratteri possono variare sul dispositivo.
 
-## Tablet · anteprima della 1.1.0
+## Sul tablet
 
-La versione in sviluppo adatta il tavolo allo spazio disponibile. In verticale scorri sotto i giocatori per vedere gli ultimi cinque movimenti. In orizzontale, su uno schermo abbastanza largo, puoi scorrere i movimenti accanto ai giocatori. Tocca una riga per correggerla. In **Storico completo** puoi anche eliminare un movimento.
+Il tavolo si adatta allo spazio disponibile. In verticale scorri sotto i giocatori per vedere gli ultimi cinque movimenti. In orizzontale, su uno schermo abbastanza largo, puoi scorrere i movimenti accanto ai giocatori. Tocca una riga per correggerla. In **Storico completo** puoi anche eliminare un movimento.
 
 In **Premi** il riepilogo somma le vincite di chi riceve più premi. Nei risultati puoi consultare i pagamenti insieme ai saldi. Puoi ruotare il tablet mentre inserisci un importo o consulti una partita della serata.
 
@@ -77,7 +77,7 @@ Ogni movimento d’asta vale una vittoria, indipendentemente da quante carte com
 
 ## Una serata, più partite
 
-L’app salva automaticamente sul dispositivo la serata dopo ogni operazione confermata. Con **Salva ed esci** puoi dare un nome alla serata e riprenderla più avanti, anche se mancano dei premi da assegnare. Se apri una serata diversa l’app conserva quella in corso. La versione 0.3.0 legge i salvataggi delle versioni 0.1.0 e 0.2.0. I dati restano sul telefono e si perdono disinstallando l’app.
+L’app salva automaticamente sul dispositivo la serata dopo ogni operazione confermata. Con **Salva ed esci** puoi dare un nome alla serata e riprenderla più avanti, anche se mancano dei premi da assegnare. Se apri una serata diversa l’app conserva quella in corso. La versione 0.3.0 legge i salvataggi delle versioni 0.1.0 e 0.2.0. I dati restano sul dispositivo e si perdono disinstallando l’app.
 
 Dopo il bilancio premi **Continua con la partita 2** per portare avanti i saldi. I nomi, la quota e le preferenze dei premi sono già impostati e puoi modificarli. Ogni partita ha un nuovo montepremi. Mantieni lo stesso nome per ciascun giocatore, anche se salta una partita o cambia posto. L’app ignora le differenze tra maiuscole e minuscole. Due omonimi devono avere nomi distinti.
 

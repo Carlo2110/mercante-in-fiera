@@ -16,17 +16,18 @@ In lib, game.dart e sessions.dart gestiscono calcoli e serate. main.dart inizial
 
 ## Punto di ripresa
 
-La 1.1.0 (codice 10) è in sviluppo. La release pubblicata resta la 1.0.1. Le anteprime in `docs/tablet` mostrano 800 × 1280 e 1280 × 800 pixel logici con dati di esempio.
+La [1.1.0](https://github.com/Carlo2110/mercante-in-fiera/releases/tag/v1.1.0) (codice 10) è la versione stabile Android pubblicata il 31 dicembre 2026. Le anteprime in `docs/tablet` mostrano 800 × 1280 e 1280 × 800 pixel logici con dati di esempio.
 
 - `isTabletSize` in `components.dart` richiede un lato corto di almeno 600 pixel logici. `TableFormat` in `tablet.dart` affianca i pannelli in orizzontale da 960 pixel di larghezza. Sotto i 760 pixel o con testo molto ingrandito le griglie tornano a una colonna. Conservare la vista smartphone anche ruotando un telefono.
 - La 1.1.0 usa gli stessi modelli, salvataggi, editor e calcoli della 1.0.1. Il riepilogo dei premi somma gli importi per posto. Le aste mostrano solo i giocatori attivi e mantengono gli indici originali.
 - Con Flutter 3.50.3, analisi pulita e 44 test superati. Gli otto test in `test/tablet_test.dart` coprono anche rotazione con tastiera, ripristino, bilancio cumulativo, testo ingrandito, 80 partecipanti con un ritiro, 180 movimenti e 60 serate. Il test a 2560 × 1600 con densità 2 verifica il riuso della trama da 768 × 768 pixel dopo la rotazione (2,25 MiB di dati RGBA).
 - Confronto locale con la 1.0.1 a 360 × 780 e 412 × 892 pixel logici. I 14 PNG di copertina, home, preparazione, inserimento importo, aste, premi e risultati sono identici a parità di dati e caratteri.
-- Prima della pubblicazione resta da compilare e provare la build Android su Galaxy Tab S9 FE+ in entrambi gli orientamenti, verificando tastiera Samsung, scorrimento e passaggio tra app a pieno schermo e in finestra. Le misure su Galaxy S21 riportate sotto riguardano la 1.0.1.
+- La [compilazione GitHub Actions](https://github.com/Carlo2110/mercante-in-fiera/actions/runs/52976151407) del commit `0e5360d` ha superato analisi e test. L’APK universale è firmato in locale con lo stesso certificato della 1.0.1. Verificati identificativo, versione, architetture, allineamento e firme v2 e v3. Il download pubblico dal README corrisponde al file firmato (SHA-256 `75f89de100188f0488cbe3b285ae2938b3000c8b931f9839637ecf918c74a8b5`).
+- Resta da provare la 1.1.0 su Galaxy Tab S9 FE+ in entrambi gli orientamenti, verificando tastiera Samsung, scorrimento e passaggio tra app a pieno schermo e in finestra. Le misure su Galaxy S21 riportate sotto riguardano la 1.0.1.
 
 ### Versioni precedenti
 
-La prima release pubblica firmata è v0.4.0. Il download è nel README. Sul nuovo PC seguire docs/nuovo-pc.md e verificare l’ambiente. La disponibilità del backup della firma va confermata separatamente prima della prossima pubblicazione.
+La prima release pubblica firmata è v0.4.0. Il download è nel README. Sul nuovo PC seguire docs/nuovo-pc.md e verificare l’ambiente. Per i trasferimenti, conservare un backup portabile della firma e la relativa chiave di recupero separata fuori dalla repository. Verificarne la disponibilità prima di cambiare PC.
 
 La 1.0.0 è la prima versione stabile per Android (codice 8). La home e il tavolo restano fermi durante la digitazione. Per i nuovi campi usa editorSheet in components.dart e controlla la visibilità della conferma. Invio o + registra subito un giocatore e mantiene il campo attivo. Fine chiude la finestra, Aggiungi e chiudi registra anche il nome in corso.
 

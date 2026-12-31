@@ -1,6 +1,6 @@
 # Cronologia
 
-## 1.1.0 · in sviluppo
+## 1.1.0 · 31 dicembre 2026
 
 - Su tablet la copertina, la home e il tavolo si adattano alla rotazione. In verticale c’è spazio per due colonne di giocatori e per gli ultimi cinque movimenti sotto l’elenco. In orizzontale, nelle finestre ampie, lo storico scorre accanto alle aste.
 - I premi assegnati alla stessa persona sono raggruppati nel riepilogo. Pagamenti e bilancio si possono consultare fianco a fianco anche dalla home.

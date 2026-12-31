@@ -4,12 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import 'components.dart';
 import 'game.dart';
 import 'sessions.dart';
+import 'tablet.dart';
 
 class Results extends StatefulWidget {
   final List<Game> games;
   final ScrollController? scroll;
   final ValueChanged<int>? select;
-  const Results(this.games, {super.key, this.scroll, this.select});
+  final TableFormat format;
+  const Results(
+    this.games, {
+    super.key,
+    this.format = TableFormat.phone,
+    this.scroll,
+    this.select,
+  });
   @override
   State<Results> createState() => _ResultsState();
 }
@@ -45,130 +53,169 @@ class _ResultsState extends State<Results> {
     final count = widget.games.length;
     final single = selected > 0 || count == 1;
     final game = widget.games[selected > 0 ? selected - 1 : 0];
+    final selector = <Widget>[
+      if (count > 1) ...[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xfff1e5cc),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<int>(
+                value: selected,
+                isExpanded: true,
+                style: strong.copyWith(
+                  color: green,
+                  fontSize: 15,
+                  fontFamily: 'Roboto',
+                ),
+                icon: const Icon(Icons.unfold_more_rounded, color: green),
+                items: [
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text('Totale serata · $count partite'),
+                  ),
+                  for (int i = count; i >= 1; i--)
+                    DropdownMenuItem(value: i, child: Text('Solo partita $i')),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() => load(v));
+                  widget.select?.call(v);
+                },
+              ),
+            ),
+          ),
+        ),
+        gap,
+      ],
+    ];
+    final transfers = <Widget>[
+      Row(
+        children: [
+          Expanded(child: Text('Pagamenti', style: title(26))),
+          Text(
+            list == null ? '…' : '${list.length} in totale',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+      if (selected != 0)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'Solo per confronto. Per saldare usa il totale serata.',
+            style: TextStyle(color: muted),
+          ),
+        ),
+      gap,
+      if (list == null) const LinearProgressIndicator(),
+      if (list != null && list.isEmpty) const Text('Siete tutti in pari.'),
+      if (list != null)
+        for (final p in list) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                Expanded(child: Text(people[p.from].name, style: strong)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.arrow_forward_rounded, size: 20),
+                ),
+                Expanded(child: Text(people[p.to].name, style: strong)),
+                space,
+                Text(euro(p.amount), style: strong),
+              ],
+            ),
+          ),
+          const Divider(),
+        ],
+    ];
+    final details = <Widget>[
+      if (single) ...[
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Movimenti e premi', style: strong),
+          children: [
+            Builder(
+              builder: (_) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  detail(
+                    game.retainedFees.isEmpty
+                        ? 'Quota per giocatore'
+                        : 'Quota giocatori attivi',
+                    game.fee,
+                  ),
+                  for (final entry in game.retainedFees.entries)
+                    detail('Quota · ${entry.key} (uscito)', entry.value),
+                  for (final m in game.moves)
+                    detail(
+                      m.seller == null
+                          ? 'Asta · ${game.names[m.buyer]}'
+                          : '${game.names[m.buyer]} compra da ${game.names[m.seller!]}',
+                      m.amount,
+                    ),
+                  const Divider(),
+                  for (final (i, v) in game.prizes.indexed)
+                    detail(
+                      '${i + 1}° premio · ${game.names[game.winners[i]!]}',
+                      v,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    ];
+    Widget account(int i) =>
+        AccountCard(people[i], i, key: ValueKey('$selected-$i'));
+    if (widget.format != TableFormat.phone) {
+      final wide = widget.format == TableFormat.wide;
+      final accounts = TabletList(
+        key: ValueKey(selected),
+        controller: wide ? null : widget.scroll,
+        columns: wide ? 1 : widget.format.columns(context),
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!wide) ...[
+              ...selector,
+              ...transfers,
+              const SizedBox(height: 19),
+            ],
+            Text('Bilancio', style: title(25)),
+            gap,
+          ],
+        ),
+        count: people.length,
+        item: (_, i) => account(i),
+        footer: Column(children: details),
+      );
+      if (!wide) return accounts;
+      return TabletPanes(
+        ListView(
+          controller: widget.scroll,
+          padding: const EdgeInsets.all(24),
+          children: [...selector, ...transfers],
+        ),
+        accounts,
+      );
+    }
     return ListView(
       controller: widget.scroll,
       padding: const EdgeInsets.fromLTRB(17, 14, 17, 14),
       children: [
-        if (count > 1) ...[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xfff1e5cc),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: selected,
-                  isExpanded: true,
-                  style: strong.copyWith(
-                    color: green,
-                    fontSize: 15,
-                    fontFamily: 'Roboto',
-                  ),
-                  icon: const Icon(Icons.unfold_more_rounded, color: green),
-                  items: [
-                    DropdownMenuItem(
-                      value: 0,
-                      child: Text('Totale serata · $count partite'),
-                    ),
-                    for (int i = count; i >= 1; i--)
-                      DropdownMenuItem(
-                        value: i,
-                        child: Text('Solo partita $i'),
-                      ),
-                  ],
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() => load(v));
-                    widget.select?.call(v);
-                  },
-                ),
-              ),
-            ),
-          ),
-          gap,
-        ],
-        Row(
-          children: [
-            Expanded(child: Text('Pagamenti', style: title(26))),
-            Text(
-              list == null ? '…' : '${list.length} in totale',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-        if (selected != 0)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text(
-              'Solo per confronto. Per saldare usa il totale serata.',
-              style: TextStyle(color: muted),
-            ),
-          ),
-        gap,
-        if (list == null) const LinearProgressIndicator(),
-        if (list != null && list.isEmpty) const Text('Siete tutti in pari.'),
-        if (list != null)
-          for (final p in list) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              child: Row(
-                children: [
-                  Expanded(child: Text(people[p.from].name, style: strong)),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Icon(Icons.arrow_forward_rounded, size: 20),
-                  ),
-                  Expanded(child: Text(people[p.to].name, style: strong)),
-                  space,
-                  Text(euro(p.amount), style: strong),
-                ],
-              ),
-            ),
-            const Divider(),
-          ],
+        ...selector,
+        ...transfers,
         const SizedBox(height: 19),
         Text('Bilancio', style: title(25)),
         gap,
-        for (final (i, p) in people.indexed)
-          AccountCard(p, i, key: ValueKey('$selected-$i')),
-        if (single) ...[
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: const Text('Movimenti e premi', style: strong),
-            children: [
-              Builder(
-                builder: (_) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    detail(
-                      game.retainedFees.isEmpty
-                          ? 'Quota per giocatore'
-                          : 'Quota giocatori attivi',
-                      game.fee,
-                    ),
-                    for (final entry in game.retainedFees.entries)
-                      detail('Quota · ${entry.key} (uscito)', entry.value),
-                    for (final m in game.moves)
-                      detail(
-                        m.seller == null
-                            ? 'Asta · ${game.names[m.buyer]}'
-                            : '${game.names[m.buyer]} compra da ${game.names[m.seller!]}',
-                        m.amount,
-                      ),
-                    const Divider(),
-                    for (final (i, v) in game.prizes.indexed)
-                      detail(
-                        '${i + 1}° premio · ${game.names[game.winners[i]!]}',
-                        v,
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+        for (int i = 0; i < people.length; i++) account(i),
+        ...details,
       ],
     );
   }
@@ -281,11 +328,13 @@ class BidRow extends StatelessWidget {
   final Account person;
   final int index;
   final VoidCallback bid;
+  final bool tablet;
   const BidRow({
     super.key,
     required this.person,
     required this.index,
     required this.bid,
+    this.tablet = false,
   });
   Widget trade(String label, int signed) {
     final plus = signed > 0;
@@ -313,6 +362,7 @@ class BidRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balance = person.balance;
+    final primary = tablet ? strong.copyWith(fontSize: 19) : strong;
     const secondary = TextStyle(
       color: muted,
       fontSize: 13,
@@ -338,7 +388,7 @@ class BidRow extends StatelessWidget {
                           Expanded(
                             child: Text(
                               person.name,
-                              style: strong,
+                              style: primary,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -346,7 +396,7 @@ class BidRow extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             '${balance > 0 ? '+' : ''}${euro(balance)}',
-                            style: strong.copyWith(
+                            style: primary.copyWith(
                               color: balance < 0
                                   ? red
                                   : balance > 0

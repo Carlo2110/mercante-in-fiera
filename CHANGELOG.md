@@ -1,5 +1,12 @@
 # Cronologia
 
+## 1.1.0 · in sviluppo
+
+- Su tablet la copertina, la home e il tavolo si adattano alla rotazione. In verticale c’è spazio per due colonne di giocatori e per gli ultimi cinque movimenti sotto l’elenco. In orizzontale, nelle finestre ampie, lo storico scorre accanto alle aste.
+- I premi assegnati alla stessa persona sono raggruppati nel riepilogo. Pagamenti e bilancio si possono consultare fianco a fianco anche dalla home.
+- Le liste del tablet preparano le righe man mano che entrano in vista. Il tavolo riutilizza la trama quando ruoti il dispositivo. La schermata Premi riusa gli importi già calcolati per aggiornare il messaggio di stato.
+- Grafica smartphone, regole dei conti e formato dei salvataggi invariati.
+
 ## 1.0.1 · 13 dicembre 2026
 
 - Inserimento degli importi più leggero. L’app evita di ricostruire i menu dei giocatori e i pulsanti rapidi a ogni cifra.

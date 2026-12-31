@@ -59,7 +59,9 @@ class Figure extends StatelessWidget {
   }
 }
 
-/// La trama ha le dimensioni dello schermo, ma non cambia durante il gioco.
+bool isTabletSize(Size size) => size.shortestSide >= 600;
+
+/// Sul tablet ripetiamo un piccolo campione di feltro anche dopo la rotazione.
 /// Tenerla separata evita di ridisegnarla a ogni animazione del contenuto.
 class GrainBackdrop extends StatelessWidget {
   final Widget child;
@@ -73,7 +75,11 @@ class GrainBackdrop extends StatelessWidget {
       children: [
         RawImage(
           image: grain.image,
-          fit: BoxFit.fill,
+          fit: grain.tileScale == null ? BoxFit.fill : BoxFit.none,
+          scale: grain.tileScale ?? 1,
+          repeat: grain.tileScale == null
+              ? ImageRepeat.noRepeat
+              : ImageRepeat.repeat,
           filterQuality: FilterQuality.low,
         ),
         child,
@@ -84,7 +90,8 @@ class GrainBackdrop extends StatelessWidget {
 
 class _GrainTexture extends InheritedWidget {
   final ui.Image? image;
-  const _GrainTexture(this.image, {required super.child});
+  final double? tileScale;
+  const _GrainTexture(this.image, this.tileScale, {required super.child});
 
   @override
   bool updateShouldNotify(_GrainTexture oldWidget) => image != oldWidget.image;
@@ -101,22 +108,26 @@ class GrainScope extends StatefulWidget {
 
 class _GrainScopeState extends State<GrainScope> {
   ui.Image? texture;
+  double? tileScale;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final size = MediaQuery.sizeOf(context);
+    final screen = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final nextScale = isTabletSize(screen) ? math.min(2.0, dpr) : null;
+    if (nextScale != null && tileScale == nextScale && texture != null) return;
+    tileScale = nextScale;
+    final size = tileScale == null ? screen : const Size.square(384);
     texture?.dispose();
     texture = null;
     if (size.isEmpty) return;
 
     // Un solo livello raster, anche durante lo scorrimento. Limita la memoria
     // della trama sui display molto grandi a circa 12 MiB in RGBA.
-    final scale = math.min(
-      dpr,
-      math.sqrt(3145728 / (size.width * size.height)),
-    );
+    final scale =
+        tileScale ??
+        math.min(dpr, math.sqrt(3145728 / (size.width * size.height)));
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(scale);
     final rng = math.Random(24);
@@ -150,7 +161,7 @@ class _GrainScopeState extends State<GrainScope> {
 
   @override
   Widget build(BuildContext context) =>
-      _GrainTexture(texture, child: widget.child);
+      _GrainTexture(texture, tileScale, child: widget.child);
 }
 
 class ActionButton extends StatelessWidget {

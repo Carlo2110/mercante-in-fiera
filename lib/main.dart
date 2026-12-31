@@ -3,6 +3,7 @@ import 'dart:async';
 import 'sessions.dart';
 import 'welcome.dart';
 import 'results.dart';
+import 'tablet.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -473,153 +474,245 @@ class _TableState extends State<TableScreen> {
     '${game.activeCount} giocatori',
     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
   );
-  Widget setup() {
+  Widget setup(TableFormat format) {
+    final intro = <Widget>[
+      section(
+        evening.number == 1 ? 'Nuova partita' : 'Partita ${evening.number}',
+        counter(),
+      ),
+      if (evening.number > 1) ...[
+        gap,
+        const Text(
+          'Puoi cambiare i partecipanti. Usa lo stesso nome per sommare i saldi.',
+          style: TextStyle(color: muted),
+        ),
+        TextButton(
+          onPressed: () => switchGame(evening.cancelDraft),
+          child: const Text('Torna ai risultati senza iniziare'),
+        ),
+      ],
+      gap,
+      Material(
+        color: const Color(0xfff4e7cd),
+        borderRadius: BorderRadius.circular(14),
+        child: ListTile(
+          onTap: editFee,
+          title: const Text(
+            'Quota di ingresso',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(euro(game.fee), style: strong),
+              space,
+              const Icon(Icons.edit_outlined, size: 19),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 18),
+      ActionButton(
+        'Aggiungi giocatori',
+        Icons.person_add_alt_1,
+        addPlayers,
+        outline: true,
+      ),
+      gap,
+    ];
+    final empty = <Widget>[
+      if (game.names.isEmpty) ...[
+        const SizedBox(height: 14),
+        const Center(child: Figure(2, size: 108)),
+        gap,
+        Text(
+          'Chi gioca stasera?',
+          textAlign: TextAlign.center,
+          style: title(21),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Aggiungi almeno due giocatori.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: muted),
+        ),
+      ],
+    ];
+    Widget player(int i, String n) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Figure(i),
+      title: Text(
+        n,
+        style: format == TableFormat.phone
+            ? strong
+            : strong.copyWith(fontSize: 19),
+      ),
+      trailing: IconButton(
+        tooltip: 'Rimuovi $n',
+        icon: const Icon(Icons.close),
+        onPressed: () => change(() {
+          game.names.removeAt(i);
+          for (int j = 0; j < game.winners.length; j++) {
+            final w = game.winners[j];
+            if (w != null && w >= i) {
+              game.winners[j] = w == i ? null : w - 1;
+            }
+          }
+        }),
+      ),
+    );
+    if (format != TableFormat.phone) {
+      final wide = format == TableFormat.wide;
+      final roster = TabletList(
+        controller: scroll,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!wide) ...intro,
+            if (wide) ...[Text('Giocatori', style: title(27)), gap],
+            ...empty,
+          ],
+        ),
+        count: game.names.length,
+        columns: wide ? 1 : format.columns(context),
+        divided: true,
+        item: (_, row) {
+          final i = game.names.length - 1 - row;
+          return player(i, game.names[i]);
+        },
+      );
+      return wide
+          ? TabletPanes(
+              roster,
+              ListView(
+                primary: false,
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const Center(child: Figure(7, size: 96)),
+                  gap,
+                  ...intro,
+                ],
+              ),
+            )
+          : roster;
+    }
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(19, 18, 19, 12),
       children: [
-        section(
-          evening.number == 1 ? 'Nuova partita' : 'Partita ${evening.number}',
-          counter(),
-        ),
-        if (evening.number > 1) ...[
-          gap,
-          const Text(
-            'Puoi cambiare i partecipanti. Usa lo stesso nome per sommare i saldi.',
-            style: TextStyle(color: muted),
-          ),
-          TextButton(
-            onPressed: () => switchGame(evening.cancelDraft),
-            child: const Text('Torna ai risultati senza iniziare'),
-          ),
-        ],
-        gap,
-        Material(
-          color: const Color(0xfff4e7cd),
-          borderRadius: BorderRadius.circular(14),
-          child: ListTile(
-            onTap: editFee,
-            title: const Text(
-              'Quota di ingresso',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(euro(game.fee), style: strong),
-                space,
-                const Icon(Icons.edit_outlined, size: 19),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        ActionButton(
-          'Aggiungi giocatori',
-          Icons.person_add_alt_1,
-          addPlayers,
-          outline: true,
-        ),
-        gap,
-        if (game.names.isEmpty) ...[
-          const SizedBox(height: 14),
-          const Center(child: Figure(2, size: 108)),
-          gap,
-          Text(
-            'Chi gioca stasera?',
-            textAlign: TextAlign.center,
-            style: title(21),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Aggiungi almeno due giocatori.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: muted),
-          ),
-        ],
+        ...intro,
+        ...empty,
         for (final (i, n) in game.names.indexed.toList().reversed) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Figure(i),
-            title: Text(n, style: strong),
-            trailing: IconButton(
-              tooltip: 'Rimuovi $n',
-              icon: const Icon(Icons.close),
-              onPressed: () => change(() {
-                game.names.removeAt(i);
-                for (int j = 0; j < game.winners.length; j++) {
-                  final w = game.winners[j];
-                  if (w != null && w >= i) {
-                    game.winners[j] = w == i ? null : w - 1;
-                  }
-                }
-              }),
-            ),
-          ),
+          player(i, n),
           const Divider(),
         ],
       ],
     );
   }
 
-  Widget auction(Summary bids) {
+  Widget auction(Summary bids, TableFormat format) {
     final people = bids.people;
     final count = people.map((p) => p.wins).total;
+    const labels = Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Giocatore',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        Text('Saldo', style: TextStyle(fontWeight: FontWeight.bold)),
+        SizedBox(width: 55),
+      ],
+    );
+    final columns = format == TableFormat.tablet ? format.columns(context) : 1;
+    final header = <Widget>[
+      section('Aste', counter()),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              count == 1 ? '1 asta effettuata' : '$count aste effettuate',
+              style: const TextStyle(color: muted, fontSize: 14),
+            ),
+          ),
+          TextButton(
+            onPressed: editFee,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              backgroundColor: const Color(0xfff3e7d0),
+              minimumSize: const Size(0, 34),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Quota ${euro(game.fee)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                const Icon(Icons.edit_outlined, size: 16),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 3),
+      if (columns == 1)
+        labels
+      else
+        const Row(
+          children: [
+            Expanded(child: labels),
+            SizedBox(width: 18),
+            Expanded(child: labels),
+          ],
+        ),
+      const SizedBox(height: 8),
+      const Divider(),
+    ];
+    if (format != TableFormat.phone) {
+      final seats = game.players.map((seat) => seat.$1).toList();
+      final wide = format == TableFormat.wide;
+      final recent = RecentMoves(
+        game,
+        history: history,
+        edit: (i) {
+          final item = game.moves[i];
+          move(index: i, bidder: item.seller == null ? item.buyer : null);
+        },
+      );
+      final players = TabletList(
+        controller: scroll,
+        columns: columns,
+        header: Column(children: header),
+        count: seats.length,
+        divided: true,
+        item: (_, row) {
+          final i = seats[row];
+          return BidRow(
+            person: people[i],
+            index: i,
+            bid: () => move(bidder: i),
+            tablet: true,
+          );
+        },
+        nextSliver: wide || game.moves.isEmpty ? null : recent,
+      );
+      if (wide) return TabletPanes(players, recent);
+      return players;
+    }
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(19, 14, 16, 12),
       children: [
-        section('Aste', counter()),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                count == 1 ? '1 asta effettuata' : '$count aste effettuate',
-                style: const TextStyle(color: muted, fontSize: 14),
-              ),
-            ),
-            TextButton(
-              onPressed: editFee,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                backgroundColor: const Color(0xfff3e7d0),
-                minimumSize: const Size(0, 34),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Quota ${euro(game.fee)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  const Icon(Icons.edit_outlined, size: 16),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
-        const Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Giocatore',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            Text('Saldo', style: TextStyle(fontWeight: FontWeight.bold)),
-            SizedBox(width: 55),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const Divider(),
+        ...header,
         for (final (i, p) in people.indexed)
           if (game.active(i)) ...[
             BidRow(
@@ -675,118 +768,139 @@ class _TableState extends State<TableScreen> {
     if (w != null && mounted) change(() => game.winners[i] = w < 0 ? null : w);
   }
 
-  Widget prizes() {
-    final pct = game.percentage, amounts = game.prizes;
+  Widget prizes(TableFormat format, int pot, List<int> amounts) {
+    final pct = game.percentage;
+    final showAmounts = !pct || game.weights.total == 10000;
+    final intro = <Widget>[
+      section(
+        'Premi',
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Togli premio',
+              onPressed: game.winners.length == 1
+                  ? null
+                  : () async {
+                      if ((game.winners.last != null ||
+                              game.weights.last > 0 ||
+                              game.manual.last > 0) &&
+                          !await confirm(
+                            context,
+                            'Rimuovere l’ultimo premio?',
+                            'Rimuovi',
+                          )) {
+                        return;
+                      }
+                      if (mounted) change(() => game.resize(-1));
+                    },
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            Text('${game.winners.length}', style: strong),
+            IconButton(
+              tooltip: 'Aggiungi premio',
+              onPressed: () => change(() => game.resize(1)),
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+        ),
+      ),
+      SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: Text('Importi')),
+          ButtonSegment(value: true, label: Text('Percentuali')),
+        ],
+        selected: {pct},
+        onSelectionChanged: (v) => change(() => game.setMode(v.first)),
+      ),
+      gap,
+    ];
+    Widget prize(int i, int? w) => Row(
+      children: [
+        SizedBox(width: 32, child: Text('${i + 1}°', style: title(19))),
+        Expanded(
+          flex: 5,
+          child: TextButton(
+            onPressed: () => editPrize(i),
+            child: Column(
+              children: [
+                if (pct)
+                  Text(
+                    '${decimal(game.weights[i]).replaceFirst(',00', '')}%',
+                    style: strong,
+                  ),
+                if (showAmounts)
+                  Text(
+                    euro(amounts[i]),
+                    style: pct ? const TextStyle(color: muted) : strong,
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 6,
+          child: TextButton(
+            onPressed: () => winner(i),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    w == null ? 'Assegna' : game.names[w],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(Icons.expand_more),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    final trade = TextButton.icon(
+      onPressed: () => move(),
+      icon: const Icon(Icons.swap_horiz),
+      label: const Text('Compravendita'),
+    );
+    if (format != TableFormat.phone) {
+      final wide = format == TableFormat.wide;
+      final recap = PrizeRecap(game, amounts, pot, ready: showAmounts);
+      final list = TabletList(
+        nextSliver: wide ? null : recap,
+        controller: scroll,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: intro,
+        ),
+        count: game.winners.length,
+        item: (_, i) =>
+            Column(children: [prize(i, game.winners[i]), const Divider()]),
+        footer: trade,
+      );
+      return wide ? TabletPanes(list, recap) : list;
+    }
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(17, 10, 17, 12),
       children: [
-        section(
-          'Premi',
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Togli premio',
-                onPressed: game.winners.length == 1
-                    ? null
-                    : () async {
-                        if ((game.winners.last != null ||
-                                game.weights.last > 0 ||
-                                game.manual.last > 0) &&
-                            !await confirm(
-                              context,
-                              'Rimuovere l’ultimo premio?',
-                              'Rimuovi',
-                            )) {
-                          return;
-                        }
-                        if (mounted) change(() => game.resize(-1));
-                      },
-                icon: const Icon(Icons.remove_circle_outline),
-              ),
-              Text('${game.winners.length}', style: strong),
-              IconButton(
-                tooltip: 'Aggiungi premio',
-                onPressed: () => change(() => game.resize(1)),
-                icon: const Icon(Icons.add_circle_outline),
-              ),
-            ],
-          ),
-        ),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('Importi')),
-            ButtonSegment(value: true, label: Text('Percentuali')),
-          ],
-          selected: {pct},
-          onSelectionChanged: (v) => change(() => game.setMode(v.first)),
-        ),
-        gap,
+        ...intro,
         for (final (i, w) in game.winners.indexed) ...[
-          Row(
-            children: [
-              SizedBox(width: 32, child: Text('${i + 1}°', style: title(19))),
-              Expanded(
-                flex: 5,
-                child: TextButton(
-                  onPressed: () => editPrize(i),
-                  child: Column(
-                    children: [
-                      if (pct)
-                        Text(
-                          '${decimal(game.weights[i]).replaceFirst(',00', '')}%',
-                          style: strong,
-                        ),
-                      if (!pct || game.weights.total == 10000)
-                        Text(
-                          euro(amounts[i]),
-                          style: pct ? const TextStyle(color: muted) : strong,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 6,
-                child: TextButton(
-                  onPressed: () => winner(i),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          w == null ? 'Assegna' : game.names[w],
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const Icon(Icons.expand_more),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+          prize(i, w),
           const Divider(),
         ],
-        TextButton.icon(
-          onPressed: () => move(),
-          icon: const Icon(Icons.swap_horiz),
-          label: const Text('Compravendita'),
-        ),
+        trade,
       ],
     );
   }
 
-  Widget prizeStatus() {
+  Widget prizeStatus(int pot, List<int> amounts) {
     final pct = game.percentage;
-    final left = pct
-        ? 10000 - game.weights.total
-        : game.pot - game.manual.total;
+    final left = pct ? 10000 - game.weights.total : pot - game.manual.total;
     final unit = pct ? '${decimal(left.abs())}%' : euro(left.abs());
     final missing = game.winners.where((i) => i == null).length;
     return Text(
       left != 0
           ? '${left > 0 ? 'Da distribuire' : 'In eccesso'} · $unit'
-          : game.prizes.contains(0)
+          : amounts.contains(0)
           ? 'Ogni premio deve valere almeno 0,10 €'
           : missing > 0
           ? 'Premi da assegnare · $missing'
@@ -799,13 +913,55 @@ class _TableState extends State<TableScreen> {
     );
   }
 
-  Widget results() => Results(
+  Widget results(TableFormat format) => Results(
     evening.finished,
+    format: format,
     scroll: scroll,
     select: (i) => setState(() => selection = i),
   );
-  Widget bottom(int pot) {
+  Widget bottom(int pot, TableFormat format, List<int>? amounts) {
     final phase = game.phase;
+    final actions = <Widget>[
+      if (phase == 0)
+        ActionButton(
+          'Inizia partita',
+          Icons.arrow_forward,
+          game.names.length < 2 ? null : () => go(1),
+        ),
+      if (phase == 1) ...[
+        ActionButton(
+          'Compravendita',
+          Icons.swap_horiz_rounded,
+          () => move(),
+          outline: true,
+        ),
+        ActionButton(
+          'Gestisci premi',
+          Icons.arrow_forward_rounded,
+          pot > 0 ? () => go(2) : null,
+        ),
+      ],
+      if (phase == 2) ...[
+        prizeStatus(pot, amounts!),
+        ActionButton(
+          'Calcola pagamenti',
+          Icons.calculate_outlined,
+          game.complete ? () => go(3) : null,
+        ),
+      ],
+      if (phase == 3) ...[
+        ActionButton(
+          'Continua con la partita ${evening.number + 1}',
+          Icons.arrow_forward,
+          () => switchGame(evening.next),
+        ),
+        TextButton.icon(
+          icon: const Icon(Icons.bookmark_outline),
+          label: const Text('Salva ed esci'),
+          onPressed: saveAndExit,
+        ),
+      ],
+    ];
     return SafeArea(
       maintainBottomViewPadding: true,
       top: false,
@@ -822,47 +978,22 @@ class _TableState extends State<TableScreen> {
                   style: TextStyle(color: red),
                 ),
               ),
-            if (phase == 0)
-              ActionButton(
-                'Inizia partita',
-                Icons.arrow_forward,
-                game.names.length < 2 ? null : () => go(1),
+            if (format == TableFormat.phone) ...[
+              actions.first,
+              if (actions.length == 2) ...[if (phase != 3) gap, actions.last],
+            ] else if (actions.length == 1)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: actions.single,
+              )
+            else
+              Row(
+                children: [
+                  Expanded(child: actions.first),
+                  const SizedBox(width: 20),
+                  Expanded(child: actions.last),
+                ],
               ),
-            if (phase == 1) ...[
-              ActionButton(
-                'Compravendita',
-                Icons.swap_horiz_rounded,
-                () => move(),
-                outline: true,
-              ),
-              gap,
-              ActionButton(
-                'Gestisci premi',
-                Icons.arrow_forward_rounded,
-                pot > 0 ? () => go(2) : null,
-              ),
-            ],
-            if (phase == 2) ...[
-              prizeStatus(),
-              gap,
-              ActionButton(
-                'Calcola pagamenti',
-                Icons.calculate_outlined,
-                game.complete ? () => go(3) : null,
-              ),
-            ],
-            if (phase == 3) ...[
-              ActionButton(
-                'Continua con la partita ${evening.number + 1}',
-                Icons.arrow_forward,
-                () => switchGame(evening.next),
-              ),
-              TextButton.icon(
-                icon: const Icon(Icons.bookmark_outline),
-                label: const Text('Salva ed esci'),
-                onPressed: saveAndExit,
-              ),
-            ],
           ],
         ),
       ),
@@ -884,6 +1015,7 @@ class _TableState extends State<TableScreen> {
       );
     }
     final phase = game.phase;
+    final amounts = phase == 2 ? game.prizes : null;
     final bids = phase == 1 ? Summary([game], inProgress: true) : null;
     final pot = phase != 3
         ? (bids?.pot ?? game.pot)
@@ -957,6 +1089,26 @@ class _TableState extends State<TableScreen> {
       }
     }
 
+    final format = TableFormat.of(context);
+    final banner = BannerTop(
+      phase == 3 && evening.number > 1
+          ? (selection == 0
+                ? 'Montepremi serata'
+                : 'Montepremi · Partita $selection')
+          : evening.number > 1
+          ? 'Montepremi · Partita ${evening.number}'
+          : phase == 0
+          ? 'Montepremi iniziale'
+          : 'Montepremi',
+      euro(pot),
+      breakdown: phase == 1
+          ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(pot - game.feeTotal)}'
+          : null,
+      home: home,
+      back: phase == 0 ? null : back,
+      history: phase == 1 || phase == 2 ? history : null,
+      menu: phase == 1,
+    );
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -973,28 +1125,13 @@ class _TableState extends State<TableScreen> {
         body: GrainBackdrop(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
+              constraints: BoxConstraints(maxWidth: format.maxWidth),
               child: Column(
                 children: [
-                  BannerTop(
-                    phase == 3 && evening.number > 1
-                        ? (selection == 0
-                              ? 'Montepremi serata'
-                              : 'Montepremi · Partita $selection')
-                        : evening.number > 1
-                        ? 'Montepremi · Partita ${evening.number}'
-                        : phase == 0
-                        ? 'Montepremi iniziale'
-                        : 'Montepremi',
-                    euro(pot),
-                    breakdown: phase == 1
-                        ? 'Quote ${euro(game.feeTotal)}  ·  Aste ${euro(pot - game.feeTotal)}'
-                        : null,
-                    home: home,
-                    back: phase == 0 ? null : back,
-                    history: phase == 1 || phase == 2 ? history : null,
-                    menu: phase == 1,
-                  ),
+                  if (format == TableFormat.phone)
+                    banner
+                  else
+                    TabletBanner(banner),
                   Expanded(
                     child: Material(
                       color: paper,
@@ -1008,14 +1145,14 @@ class _TableState extends State<TableScreen> {
                             child: KeyedSubtree(
                               key: ValueKey((evening, game, phase)),
                               child: switch (phase) {
-                                0 => setup(),
-                                1 => auction(bids!),
-                                2 => prizes(),
-                                _ => results(),
+                                0 => setup(format),
+                                1 => auction(bids!, format),
+                                2 => prizes(format, pot, amounts!),
+                                _ => results(format),
                               },
                             ),
                           ),
-                          bottom(pot),
+                          bottom(pot, format, amounts),
                         ],
                       ),
                     ),

@@ -4,6 +4,7 @@ import 'components.dart';
 import 'sessions.dart';
 import 'game.dart';
 import 'results.dart';
+import 'tablet.dart';
 
 /// Copertina e home non creano partite fino a un'azione esplicita.
 class Cover extends StatelessWidget {
@@ -38,6 +39,76 @@ class Cover extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, box) {
                         final compact = box.maxHeight < 480;
+                        final format = TableFormat.of(context);
+                        final tablet = format != TableFormat.phone;
+                        final art = Image.asset(
+                          'assets/copertina.png',
+                          fit: BoxFit.contain,
+                          width: tablet ? 540 : 390,
+                          cacheWidth: 1000,
+                        );
+                        final heading = FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Il mercante\nin fiera',
+                            textAlign: TextAlign.center,
+                            style: title(
+                              tablet ? 68 : 48,
+                              paper,
+                            ).copyWith(height: 1.04, letterSpacing: -1.1),
+                          ),
+                        );
+                        final start = ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 295),
+                          child: FilledButton(
+                            onPressed: enter,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: gold,
+                              foregroundColor: ink,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(child: Text('Premi per iniziare')),
+                                space,
+                                Icon(Icons.arrow_forward_rounded, size: 21),
+                              ],
+                            ),
+                          ),
+                        );
+                        if (format == TableFormat.wide &&
+                            box.maxWidth > box.maxHeight) {
+                          return Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1150),
+                              child: Padding(
+                                padding: const EdgeInsets.all(48),
+                                child: Row(
+                                  children: [
+                                    Expanded(child: art),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Flexible(child: heading),
+                                          const SizedBox(height: 22),
+                                          const _Ornament('GESTIONALE'),
+                                          const SizedBox(height: 46),
+                                          start,
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }
                         return Center(
                           child: Padding(
                             padding: const EdgeInsets.all(21),
@@ -45,65 +116,15 @@ class Cover extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 const Spacer(flex: 2),
-                                Flexible(
-                                  flex: 13,
-                                  child: Image.asset(
-                                    'assets/copertina.png',
-                                    fit: BoxFit.contain,
-                                    width: 390,
-                                    cacheWidth: 1000,
-                                  ),
-                                ),
+                                Flexible(flex: 13, child: art),
                                 const Spacer(),
-                                Flexible(
-                                  flex: 8,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      'Il mercante\nin fiera',
-                                      textAlign: TextAlign.center,
-                                      style: title(48, paper).copyWith(
-                                        height: 1.04,
-                                        letterSpacing: -1.1,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                Flexible(flex: 8, child: heading),
                                 if (!compact) ...[
                                   const SizedBox(height: 18),
                                   const _Ornament('GESTIONALE'),
                                 ],
                                 const Spacer(flex: 3),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 295,
-                                  ),
-                                  child: FilledButton(
-                                    onPressed: enter,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: gold,
-                                      foregroundColor: ink,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 10,
-                                      ),
-                                    ),
-                                    child: const Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Flexible(
-                                          child: Text('Premi per iniziare'),
-                                        ),
-                                        space,
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 21,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                                start,
                                 const Spacer(flex: 2),
                               ],
                             ),
@@ -362,15 +383,22 @@ class _LobbyState extends State<Lobby> {
         );
         if (n != null && mounted) await remove(e, round: n);
       case _Action.review:
+        final tablet = TableFormat.of(context) != TableFormat.phone;
         await showModalBottomSheet<void>(
           context: context,
+          constraints: tablet
+              ? BoxConstraints(maxWidth: TableFormat.wide.maxWidth)
+              : null,
           showDragHandle: true,
           useSafeArea: true,
           isScrollControlled: true,
           builder: (ctx) => SafeArea(
             child: SizedBox(
               height: MediaQuery.sizeOf(ctx).height * .77,
-              child: Results(e.finished),
+              child: Results(
+                e.finished,
+                format: tablet ? TableFormat.of(ctx) : TableFormat.phone,
+              ),
             ),
           ),
         );
@@ -499,14 +527,56 @@ class _LobbyState extends State<Lobby> {
     final all = widget.book.entries;
     final list = all.where((e) => e.archived == archived).toList();
     final closed = all.where((e) => e.archived).length;
+    final format = TableFormat.of(context);
     final small = MediaQuery.sizeOf(context).height < 550;
+    final tabs = SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: false,
+          label: Text('In corso (${all.length - closed})'),
+        ),
+        ButtonSegment(value: true, label: Text('Archiviate ($closed)')),
+      ],
+      selected: {archived},
+      onSelectionChanged: (v) => setState(() => archived = v.single),
+    );
+    final header = <Widget>[
+      Text('Le tue serate', style: title(28)),
+      gap,
+      tabs,
+      const SizedBox(height: 16),
+      if (list.isEmpty) ...[
+        SizedBox(height: small ? 5 : 34),
+        Center(child: Figure(archived ? 10 : 7, size: 108)),
+        gap,
+        Text(
+          archived ? 'Nessuna serata archiviata' : 'Il tavolo è pronto',
+          style: title(22),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 7),
+        Text(
+          archived
+              ? 'Le serate che chiudi resteranno qui.'
+              : 'Inizia una nuova partita. Potrai riprenderla qui quando vuoi.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: muted, fontSize: 15),
+        ),
+      ],
+    ];
+    final create = ActionButton(
+      'Nuova partita',
+      Icons.add_rounded,
+      widget.create,
+    );
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: green,
       body: GrainBackdrop(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
+            constraints: BoxConstraints(maxWidth: format.maxWidth),
             child: Column(
               children: [
                 SafeArea(
@@ -563,75 +633,55 @@ class _LobbyState extends State<Lobby> {
                               ),
                             ),
                           Expanded(
-                            child: ListView(
-                              controller: scroll,
-                              padding: const EdgeInsets.fromLTRB(
-                                18,
-                                20,
-                                18,
-                                14,
-                              ),
-                              children: [
-                                Text('Le tue serate', style: title(28)),
-                                gap,
-                                SegmentedButton<bool>(
-                                  showSelectedIcon: false,
-                                  segments: [
-                                    ButtonSegment(
-                                      value: false,
-                                      label: Text(
-                                        'In corso (${all.length - closed})',
+                            child: format == TableFormat.phone
+                                ? ListView(
+                                    controller: scroll,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      18,
+                                      20,
+                                      18,
+                                      14,
+                                    ),
+                                    children: [
+                                      ...header,
+                                      for (final e in list) ...[
+                                        Builder(builder: (_) => entry(e)),
+                                        gap,
+                                      ],
+                                    ],
+                                  )
+                                : TabletList(
+                                    controller: scroll,
+                                    header: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: header,
+                                    ),
+                                    columns: format
+                                        .columns(context, max: 3)
+                                        .clamp(
+                                          1,
+                                          list.isEmpty ? 1 : list.length,
+                                        ),
+                                    count: list.length,
+                                    item: (_, i) => Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 16,
                                       ),
-                                    ),
-                                    ButtonSegment(
-                                      value: true,
-                                      label: Text('Archiviate ($closed)'),
-                                    ),
-                                  ],
-                                  selected: {archived},
-                                  onSelectionChanged: (v) =>
-                                      setState(() => archived = v.single),
-                                ),
-                                const SizedBox(height: 16),
-                                if (list.isEmpty) ...[
-                                  SizedBox(height: small ? 5 : 34),
-                                  Center(
-                                    child: Figure(archived ? 10 : 7, size: 108),
-                                  ),
-                                  gap,
-                                  Text(
-                                    archived
-                                        ? 'Nessuna serata archiviata'
-                                        : 'Il tavolo è pronto',
-                                    style: title(22),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 7),
-                                  Text(
-                                    archived
-                                        ? 'Le serate che chiudi resteranno qui.'
-                                        : 'Inizia una nuova partita. Potrai riprenderla qui quando vuoi.',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: muted,
-                                      fontSize: 15,
+                                      child: entry(list[i]),
                                     ),
                                   ),
-                                ],
-                                for (final e in list) ...[
-                                  Builder(builder: (_) => entry(e)),
-                                  gap,
-                                ],
-                              ],
-                            ),
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-                            child: ActionButton(
-                              'Nuova partita',
-                              Icons.add_rounded,
-                              widget.create,
-                            ),
+                            child: format == TableFormat.phone
+                                ? create
+                                : ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 480,
+                                    ),
+                                    child: create,
+                                  ),
                           ),
                         ],
                       ),

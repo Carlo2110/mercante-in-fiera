@@ -2,7 +2,7 @@
 
 **Versione stabile 1.0.1** · [Note di rilascio](https://github.com/Carlo2110/mercante-in-fiera/releases/tag/v1.0.1)
 
-App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo telefono. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
+App Flutter per Android che tiene i conti di una partita con carte fisiche. Il mercante registra quote, aste, scambi e vincite su un solo dispositivo. A fine partita ciascuno sa a chi pagare e quanto. L’app funziona offline e non esegue trasferimenti di denaro.
 
 [![Scarica l’APK per Android](https://img.shields.io/badge/Scarica_per_Android-APK-18533F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Carlo2110/mercante-in-fiera/releases/latest/download/mercante-in-fiera.apk)
 
@@ -19,6 +19,20 @@ Apri il link dal telefono, scarica **mercante-in-fiera.apk** e tocca il file per
 | ![Nuova partita](docs/partita.png) | ![Aste](docs/aste.png) | ![Premi](docs/premi.png) | ![Bilancio](docs/pagamenti.png) |
 
 Anteprime generate dai widget Flutter con dati di esempio. I caratteri possono variare sul dispositivo.
+
+## Tablet · anteprima della 1.1.0
+
+La versione in sviluppo adatta il tavolo allo spazio disponibile. In verticale scorri sotto i giocatori per vedere gli ultimi cinque movimenti. In orizzontale, su uno schermo abbastanza largo, puoi scorrere i movimenti accanto ai giocatori. Tocca una riga per correggerla. In **Storico completo** puoi anche eliminare un movimento.
+
+In **Premi** il riepilogo somma le vincite di chi riceve più premi. Nei risultati puoi consultare i pagamenti insieme ai saldi. Puoi ruotare il tablet mentre inserisci un importo o consulti una partita della serata.
+
+| Schermata | Verticale | Orizzontale |
+| --- | --- | --- |
+| Home | [Serate](docs/tablet/home-verticale.png) | [Serate](docs/tablet/home-orizzontale.png) |
+| Nuova partita | [Partecipanti](docs/tablet/partita-verticale.png) | [Partecipanti e quota](docs/tablet/partita-orizzontale.png) |
+| Aste | [Giocatori e movimenti](docs/tablet/aste-verticale.png) | [Giocatori e movimenti](docs/tablet/aste-orizzontale.png) |
+| Premi | [Assegnazione](docs/tablet/premi-verticale.png) | [Assegnazione e riepilogo](docs/tablet/premi-orizzontale.png) |
+| Risultati | [Bilancio](docs/tablet/bilancio-verticale.png) | [Pagamenti e bilancio](docs/tablet/bilancio-orizzontale.png) |
 
 ## Le tue serate
 
